@@ -25,7 +25,7 @@ date. It uses the free feed only, replaces the screen for everyone, and ends aft
 when you press **Back to my schedule**.
 
 ## Your own schedule (calendar)
-If you give it access to your work calendar, your own flights are tracked automatically.
+If you give it access to your Google Calendar, your own flights are tracked automatically.
 Events are read as flights when the title looks like `YVR  3 NRT`.
 If yours look different, change `LEG` in `app.py`, and leave names and personal
 details out of any bug report. Scheduled flights are looked up under one airline's
