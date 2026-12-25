@@ -6,6 +6,31 @@ community ADS-B data. For pilots and crew who sync their schedule to Google Cale
 **Unofficial personal project. Not affiliated with or endorsed by any airline.**
 Check your company's policies on sharing schedule information before you use it.
 
+## Track any flight
+No calendar needed. Flight tracking works with these airlines:
+
+- **Canada:** Air Canada, Air Canada Rouge, Jazz, WestJet, WestJet Encore, Porter, Air Transat,
+  Flair, PAL Airlines, Canadian North, Air North
+- **United States:** American, Delta, United, Southwest, Alaska, JetBlue, Frontier, Allegiant,
+  Hawaiian, Sun Country, Breeze, Avelo, SkyWest, Republic, Envoy, Endeavor Air, Horizon Air, PSA,
+  Piedmont, Mesa, GoJet, FedEx, UPS
+- **Elsewhere:** British Airways, Lufthansa, Air France, ANA, Japan Airlines
+
+For any other airline, type its three-letter ICAO code and the number. A flight sold under one
+airline's number but flown by a partner may only be found under the partner's code.
+
+Press **Track a flight** and enter a flight number with its airline code, such as `BA85`. From and To are optional; if left
+blank they come from a community database ([adsbdb](https://www.adsbdb.com)) that can be out of
+date. It uses the free feed only, replaces the screen for everyone, and ends after 12 hours or
+when you press **Back to my schedule**.
+
+## Your own schedule (calendar)
+If you give it access to your work calendar, your own flights are tracked automatically.
+Events are read as flights when the title looks like `YVR  3 NRT`.
+If yours look different, change `LEG` in `app.py`, and leave names and personal
+details out of any bug report. Scheduled flights are looked up under one airline's
+callsigns; for a different airline, also change `callsigns()` in `app.py`.
+
 ## What you need
 - Your schedule syncing to a Google Calendar
 - Any always-on computer with Docker: Raspberry Pi, Unraid, NAS, mini PC
@@ -60,12 +85,6 @@ and check the provider's terms for your plan.
 
 A key does not guarantee ocean coverage. That depends on the plan's data sources.
 
-## Track any flight
-Press **Track a flight** and enter a flight number with its airline code, such as `BA85`. From and To are optional; if left
-blank they come from a community database ([adsbdb](https://www.adsbdb.com)) that can be out of
-date. It uses the free feed only, replaces the screen for everyone, and ends after 12 hours or
-when you press **Back to my schedule**.
-
 ## Endpoints
 - `/` map page
 - `/api/status` full JSON
@@ -76,12 +95,6 @@ when you press **Back to my schedule**.
 - The app has no login. Do not port-forward it. Use a VPN, or a tunnel with an email
   login in front (for example Cloudflare Access).
 - Only flight numbers, airports and times are kept. Crew names and hotels are never served.
-
-## Calendar format
-Events are read as flights when the title looks like `YVR  3 NRT`.
-If yours look different, change `LEG` in `app.py`, and leave names and personal
-details out of any bug report. Scheduled flights are looked up under one airline's
-callsigns; for a different airline, also change `callsigns()` in `app.py`.
 
 ## Limits
 - Coverage has gaps over oceans and the far north. The map shows an estimate and says so.
