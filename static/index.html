@@ -39,6 +39,7 @@ const map = window.L && L.map('map',{zoomControl:false,zoomAnimation:false}).set
 if (map) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:12}).addTo(map);
 const layer = map && L.layerGroup().addTo(map);
 let shown = '';
+let glide = null;   // the plane marker being moved between position reports
 const time = s => new Date(s).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const dur = m => m >= 60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`;
 const set = (id, text) => document.getElementById(id).textContent = text;
@@ -51,10 +52,23 @@ function stats(items){
 }
 // keep longitudes continuous across the date line
 const unwrap = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
+const ago = s => s == null ? null : s < 90 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
+function startGlide(marker, f, lon){
+  if (f.source === 'live' && f.speed_kt > 150 && f.track != null)
+    glide = {marker, lat:f.lat, lon, speed:f.speed_kt, track:f.track * Math.PI / 180, at:Date.now() - f.age_s * 1000};
+}
+// once a second, carry the plane forward along its heading (at most 2 minutes past the last report)
+setInterval(() => {
+  if (!glide) return;
+  const g = glide, nm = g.speed * Math.min(120, (Date.now() - g.at) / 1000) / 3600;
+  g.marker.setLatLng([g.lat + nm * Math.cos(g.track) / 60,
+    g.lon + nm * Math.sin(g.track) / (60 * Math.cos(g.lat * Math.PI / 180))]);
+}, 1000);
 function draw(s){
   const f = s.flight, n = s.next;
   const nextText = n ? `Next: ${n.flight} to ${n.to.city}, ${time(n.departs)}` : 'No upcoming flights on the schedule';
   layer && layer.clearLayers();
+  glide = null;
   if (s.mode === 'manual') return drawManual(f);
   if (!f) {
     set('title', s.mode === 'home' ? 'No flight right now' : `${s.name} is in ${s.place.city}`);
@@ -71,7 +85,8 @@ function draw(s){
   stats([['Departs', time(f.departs)], ['Scheduled arrival', time(f.arrives)],
     ['Time to go', f.phase === 'arrived' ? null : dur(f.minutes_left)],
     ['Altitude', f.alt_ft ? f.alt_ft.toLocaleString() + ' ft' : null],
-    ['Speed', f.speed_kt ? Math.round(f.speed_kt * 1.852) + ' km/h' : null]]);
+    ['Speed', f.speed_kt ? Math.round(f.speed_kt * 1.852) + ' km/h' : null],
+    ['Last signal', ago(f.age_s)]]);
   if (!map) return;
   map.invalidateSize({animate:false});   // the footer can change height
   let ref = f.route[0][1];
@@ -82,8 +97,9 @@ function draw(s){
   const ahead = line[Math.min(64, Math.round(f.progress * 64) + 2)];
   const heading = f.track ?? (Math.atan2((ahead[1]-lon)*Math.cos(f.lat*Math.PI/180), ahead[0]-f.lat) * 180/Math.PI);
   // the glyph points east, so rotate by heading minus 90
-  L.marker([f.lat,lon],{icon:L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,19],
+  const marker = L.marker([f.lat,lon],{icon:L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,19],
     html:`<div class="plane" style="transform:rotate(${heading-90}deg)">\u2708\uFE0E</div>`})}).addTo(layer);
+  startGlide(marker, f, lon);
   const id = f.flight + f.departs;
   if (shown !== id) map.fitBounds(line,{padding:[40,40],animate:false}); shown = id;
 }
@@ -94,15 +110,17 @@ function drawManual(f){
     f.lat == null ? 'not picked up right now' : 'last known position'));
   stats([['Time to go (estimate)', f.minutes_left == null ? null : dur(f.minutes_left)],
     ['Altitude', f.alt_ft ? f.alt_ft.toLocaleString() + ' ft' : null],
-    ['Speed', f.speed_kt ? Math.round(f.speed_kt * 1.852) + ' km/h' : null]]);
+    ['Speed', f.speed_kt ? Math.round(f.speed_kt * 1.852) + ' km/h' : null],
+    ['Last signal', ago(f.age_s)]]);
   if (!map) return;
   map.invalidateSize({animate:false});   // the footer can change height
   let ref = f.route ? f.route[0][1] : f.lon;
   const line = f.route ? f.route.map(([la,lo]) => [la, ref = unwrap(lo, ref)]) : [];
   if (line.length) L.polyline(line,{color:'#4ea8ff',weight:3,dashArray:'6 8'}).addTo(layer);
   const pos = f.lat == null ? null : [f.lat, line.length ? unwrap(f.lon, line[Math.round(f.progress * 64)][1]) : f.lon];
-  if (pos) L.marker(pos,{icon:L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,19],
+  const marker = pos && L.marker(pos,{icon:L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,19],
     html:`<div class="plane" style="transform:rotate(${(f.track ?? 90)-90}deg)">\u2708\uFE0E</div>`})}).addTo(layer);
+  if (marker) startGlide(marker, f, pos[1]);
   const id = 'manual' + f.flight + !!pos;
   if (shown !== id) { if (line.length) map.fitBounds(line,{padding:[40,40],animate:false}); else if (pos) map.setView(pos,5); shown = id; }
 }

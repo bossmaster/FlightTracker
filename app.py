@@ -89,7 +89,8 @@ def lookup_callsign(cs):
         alt = ac.get("alt_baro")
         return {"lat": ac["lat"], "lon": ac["lon"], "ground": alt == "ground",
                 "alt_ft": 0 if alt == "ground" else alt, "speed_kt": ac.get("gs"),
-                "track": ac.get("track"), "reg": ac.get("r"), "type": ac.get("t"), "at": now()}
+                "track": ac.get("track"), "reg": ac.get("r"), "type": ac.get("t"),
+                "at": now() - timedelta(seconds=ac.get("seen_pos") or 0)}
     return None
 
 def lookup(leg):
@@ -239,6 +240,7 @@ def manual_status(manual, t):
     f = {"flight": manual["flight"], "from": a, "to": b, "source": "live" if live else "none",
          "lat": fix and fix["lat"], "lon": fix and fix["lon"], "progress": None, "minutes_left": None,
          "route": None, "phase": "not heard" if not fix else "on the ground" if fix["ground"] else "in the air",
+         "age_s": round((t - fix["at"]).total_seconds()) if fix else None,
          **{k: fix[k] if live else None for k in ("alt_ft", "speed_kt", "track")}}
     if a and b:
         A, B = (a["lat"], a["lon"]), (b["lat"], b["lon"])
@@ -318,6 +320,7 @@ def status():
         **describe(leg), "phase": phase, "source": source, "lat": pos[0], "lon": pos[1],
         "progress": round(flown / (flown + left), 3) if flown + left else 0,
         "minutes_left": max(0, round((eta - t).total_seconds() / 60)),
+        "age_s": round((t - live["at"]).total_seconds()) if live and source == "live" else None,
         **{k: (live or {}).get(k) if source == "live" else None for k in ("alt_ft", "speed_kt", "track")},
         "route": [list(great_circle(A, B, i / 64)) for i in range(65)],
     })
