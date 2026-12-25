@@ -1,6 +1,6 @@
 # Plug-in gadget (Raspberry Pi)
 
-**Experimental: not yet tried on real hardware.**
+**Warning: the Raspberry Pi version has not been tested on real hardware. Use it at your own risk.**
 
 A Pi that runs the whole tracker by itself. No Unraid, no other computer.
 

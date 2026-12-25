@@ -49,7 +49,9 @@ variables, then `python app.py`.
 For a wall screen, point any browser in kiosk mode at that address.
 
 ## Plug-in gadget (Raspberry Pi)
-Runs on its own with a screen and is set up from a phone. Experimental: see [pi/README.md](pi/README.md).
+**Warning: the Raspberry Pi version has not been tested on real hardware. Use it at your own risk.**
+
+Runs on its own with a screen and is set up from a phone. See [pi/README.md](pi/README.md).
 
 ## Unraid
 Paste one line into the Unraid terminal (the `>_` icon, top right):

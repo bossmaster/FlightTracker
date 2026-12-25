@@ -5,6 +5,7 @@ set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run with sudo."; exit 1; }
 command -v nmcli >/dev/null || { echo "This needs Raspberry Pi OS with NetworkManager."; exit 1; }
 DIR=/opt/flight-tracker
+echo "Warning: this Raspberry Pi installer has not been tested on real hardware. Use it at your own risk."
 
 apt-get update
 apt-get install -y git python3-venv cage dnsmasq-base
