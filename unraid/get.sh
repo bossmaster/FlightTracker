@@ -1,5 +1,5 @@
 #!/bin/bash
-# Downloads the latest code from GitHub onto Unraid, then builds it. Set GH_TOKEN while the repo is private.
+# Downloads the latest code from GitHub onto Unraid, then adds the template.
 main() {
   set -eo pipefail
   REPO="${REPO:-bossmaster/FlightTracker}"
