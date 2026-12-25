@@ -8,8 +8,8 @@ from icalendar import Calendar
 
 ICS_URL = os.environ.get("ICS_URL", "")
 ADSB_BASE = os.environ.get("ADSB_BASE", "https://api.adsb.lol/v2").rstrip("/")
-HOME = os.environ.get("HOME_AIRPORT", "YYZ")
-NAME = os.environ.get("DISPLAY_NAME", "Your pilot")
+HOME = (os.environ.get("HOME_AIRPORT") or "YYZ").strip().upper()
+NAME = os.environ.get("DISPLAY_NAME") or "Your pilot"
 PORT = int(os.environ.get("PORT", "8099"))
 FAKE_NOW = os.environ.get("FAKE_NOW")          # testing only, e.g. 2027-01-05T22:00:00Z
 AIRPORTS = airportsdata.load("IATA")
@@ -286,7 +286,11 @@ def poll():
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
-        if path == "/api/status":
+        kind = None
+        if path == "/icon.png":
+            with open(os.path.join(os.path.dirname(__file__), "static", "icon.png"), "rb") as f:
+                body, kind = f.read(), "image/png"
+        elif path == "/api/status":
             body, kind = json.dumps(status()), "application/json"
         elif path == "/api/tiny":
             body, kind = json.dumps(tiny()), "application/json"
@@ -295,7 +299,7 @@ class Handler(BaseHTTPRequestHandler):
                 body, kind = f.read(), "text/html; charset=utf-8"
         else:
             return self.send_error(404)
-        data = body.encode()
+        data = body if isinstance(body, bytes) else body.encode()
         self.send_response(200)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))

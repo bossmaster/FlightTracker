@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>flight-tracker</Name>
+  <Repository>flight-tracker:latest</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Overview>Family flight tracker: a moving map driven by your work calendar. Built locally on this server.</Overview>
+  <Category>Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8099]/</WebUI>
+  <Icon>http://SERVER_IP:8099/icon.png</Icon>
+  <Config Name="Web port" Target="8099" Default="8099" Mode="tcp" Description="Port for the map page" Type="Port" Display="always" Required="true" Mask="false">8099</Config>
+  <Config Name="Calendar iCal address" Target="ICS_URL" Default="" Description="Secret address in iCal format of your schedule calendar" Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="Display name" Target="DISPLAY_NAME" Default="Your pilot" Description="Name shown on screen" Type="Variable" Display="always" Required="false" Mask="false">Your pilot</Config>
+  <Config Name="Home airport" Target="HOME_AIRPORT" Default="YYZ" Description="Base airport, 3-letter code" Type="Variable" Display="always" Required="false" Mask="false">YYZ</Config>
+  <Config Name="Flightradar24 token" Target="FR24_TOKEN" Default="" Description="Optional paid feed" Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="FlightAware key" Target="FLIGHTAWARE_KEY" Default="" Description="Optional paid feed" Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Paid feed order" Target="PAID_ORDER" Default="flightradar24,flightaware" Description="Which paid feed to try first" Type="Variable" Display="advanced" Required="false" Mask="false">flightradar24,flightaware</Config>
+  <Config Name="Seconds between paid checks" Target="PAID_INTERVAL" Default="300" Description="" Type="Variable" Display="advanced" Required="false" Mask="false">300</Config>
+  <Config Name="Paid requests per day" Target="PAID_DAILY_LIMIT" Default="100" Description="Cap on billed requests" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+</Container>

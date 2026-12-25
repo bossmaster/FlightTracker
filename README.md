@@ -23,6 +23,16 @@ variables, then `python app.py`.
 
 For a wall screen, point any browser in kiosk mode at that address.
 
+## Unraid (private template)
+1. Download this project as a ZIP and unzip it to `/mnt/user/appdata/flight-tracker-src`,
+   so that `Dockerfile` sits directly in that folder.
+2. In the Unraid terminal: `bash /mnt/user/appdata/flight-tracker-src/unraid/install.sh`
+3. Docker tab > **Add Container** > **Template** > `flight-tracker`.
+4. Paste your calendar address, set your name and base, then **Apply**.
+
+To update, replace the files, run the script again, then edit the container and hit **Apply**.
+The image exists only on your server, so don't use Unraid's update button for it.
+
 ## Position feeds
 | Feed | Cost | Setting |
 |---|---|---|
