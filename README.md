@@ -24,13 +24,25 @@ variables, then `python app.py`.
 For a wall screen, point any browser in kiosk mode at that address.
 
 ## Unraid (private template)
-1. Download this project as a ZIP and unzip it to `/mnt/user/appdata/flight-tracker-src`,
-   so that `Dockerfile` sits directly in that folder.
-2. In the Unraid terminal: `bash /mnt/user/appdata/flight-tracker-src/unraid/install.sh`
-3. Docker tab > **Add Container** > **Template** > `flight-tracker`.
-4. Paste your calendar address, set your name and base, then **Apply**.
+Paste one line into the Unraid terminal (the `>_` icon, top right).
 
-To update, replace the files, run the script again, then edit the container and hit **Apply**.
+While this repository is private, first make a GitHub token: Settings > Developer settings >
+Fine-grained tokens, only this repository, **Contents: Read-only**. The line asks for it.
+
+```
+read -rsp "GitHub token: " T; echo; curl -fsSL -H "Authorization: Bearer $T" -H "Accept: application/vnd.github.raw" https://api.github.com/repos/bossmaster/FlightTracker/contents/unraid/get.sh | GH_TOKEN="$T" bash
+```
+
+Once the repository is public, no token is needed:
+
+```
+curl -fsSL https://raw.githubusercontent.com/bossmaster/FlightTracker/main/unraid/get.sh | bash
+```
+
+First time: Docker tab > **Add Container** > **Template** > `flight-tracker`, paste your calendar
+address, set your name and base, then **Apply**.
+
+To update, paste the same line again, then edit the container and hit **Apply**.
 The image exists only on your server, so don't use Unraid's update button for it.
 
 ## Position feeds
