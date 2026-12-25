@@ -50,4 +50,31 @@ assert at("2030-01-05T22:01:00Z")["flight"]["source"] == "live"
 assert at("2030-01-05T23:30:00Z")["flight"]["source"] == "estimated"
 assert at("2030-01-06T12:00:00Z")["place"]["code"] == "NRT"
 assert len(json.dumps(app.tiny())) < 300
+# paid fallback, mocked
+from datetime import datetime
+calls = []
+def fake(url, headers=None):
+    calls.append(url)
+    stamp = app.now().isoformat()
+    if "adsb" in url: return b'{"ac": []}'
+    if "flightradar24" in url:
+        assert headers["Authorization"] == "Bearer t1"
+        return json.dumps({"data": []}).encode()
+    assert headers["x-apikey"] == "k2"
+    if url.endswith("/position"):
+        return json.dumps({"last_position": {"latitude": 60, "longitude": -170, "altitude": 370,
+                                             "groundspeed": 470, "heading": 280, "timestamp": stamp}}).encode()
+    return json.dumps({"flights": [{"fa_flight_id": "X-1", "scheduled_out": "2030-01-05T17:40:00Z",
+                                    "origin": {"code_iata": "YVR"}}]}).encode()
+app.fetch, app.FR24_TOKEN, app.FA_KEY = fake, "t1", "k2"
+app.state["live"].clear()
+app.FAKE_NOW = "2030-01-05T23:00:00Z"
+app.track_leg(leg)
+assert app.state["live"][app.key(leg)]["alt_ft"] == 37000 and len(calls) == 4
+assert at("2030-01-05T23:01:00Z")["flight"]["source"] == "live"
+calls.clear(); app.track_leg(leg)
+assert len(calls) == 1          # fresh fix: free feed only
+app.FAKE_NOW = "2030-01-05T23:20:00Z"; app.paid["last"] = 0; app.PAID_DAILY_LIMIT = app.paid["used"]
+calls.clear(); app.track_leg(leg)
+assert len(calls) == 1          # daily limit blocks paid requests
 print("all passed")

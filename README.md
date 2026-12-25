@@ -23,6 +23,21 @@ variables, then `python app.py`.
 
 For a wall screen, point any browser in kiosk mode at that address.
 
+## Position feeds
+| Feed | Cost | Setting |
+|---|---|---|
+| adsb.lol | Free, no key, always tried first | none |
+| Flightradar24 API | Paid subscription | `FR24_TOKEN` |
+| FlightAware AeroAPI | Per request, with a monthly free allowance | `FLIGHTAWARE_KEY` |
+
+Add either key, both or neither. Paid feeds are asked only while a flight is scheduled to be
+airborne and adsb.lol has lost it, at most every 5 minutes and 100 requests a day by default.
+`PAID_ORDER` sets which is tried first. The limit resets if the app restarts, so also watch
+usage in your provider account. Each pilot needs their own key: never share or commit it,
+and check the provider's terms for your plan.
+
+A key does not guarantee ocean coverage. That depends on the plan's data sources.
+
 ## Endpoints
 - `/` map page
 - `/api/status` full JSON
