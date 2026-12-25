@@ -181,8 +181,17 @@ def track_leg(leg):
             print(f"{name} error:", getattr(e, "code", type(e).__name__), flush=True)
 
 # Manual tracking: follow any flight number for a while (free feed only)
-ICAO = {"AC": "ACA", "RV": "ROU", "QK": "JZA", "WS": "WJA", "PD": "POE", "TS": "TSC", "UA": "UAL",
-        "AA": "AAL", "DL": "DAL", "BA": "BAW", "LH": "DLH", "AF": "AFR", "NH": "ANA", "JL": "JAL"}
+ICAO = {
+    # Canada
+    "AC": "ACA", "RV": "ROU", "QK": "JZA", "WS": "WJA", "WR": "WEN", "PD": "POE", "TS": "TSC",
+    "F8": "FLE", "PB": "PVL", "5T": "MPE", "4N": "ANT",
+    # United States, including regional and cargo operators
+    "AA": "AAL", "DL": "DAL", "UA": "UAL", "WN": "SWA", "AS": "ASA", "B6": "JBU", "F9": "FFT",
+    "G4": "AAY", "HA": "HAL", "SY": "SCX", "MX": "MXY", "XP": "VXP", "OO": "SKW", "YX": "RPA",
+    "MQ": "ENY", "9E": "EDV", "QX": "QXE", "OH": "JIA", "PT": "PDT", "YV": "ASH", "G7": "GJS",
+    "FX": "FDX", "5X": "UPS",
+    # Elsewhere
+    "BA": "BAW", "LH": "DLH", "AF": "AFR", "NH": "ANA", "JL": "JAL"}
 MANUAL_HOURS = 12
 
 def parse_flight(text):

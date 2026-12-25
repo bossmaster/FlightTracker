@@ -79,6 +79,9 @@ calls.clear(); app.track_leg(leg)
 assert len(calls) == 1          # daily limit blocks paid requests
 # manual tracking
 assert app.parse_flight("ac 32") == ("AC32", "ACA32")
+for typed, call in [("DL100", "DAL100"), ("AA100", "AAL100"), ("UA100", "UAL100"), ("WS100", "WJA100"),
+                    ("PD100", "POE100"), ("B6100", "JBU100"), ("F8100", "FLE100"), ("9E100", "EDV100")]:
+    assert app.parse_flight(typed) == (typed, call)
 def feed(url, headers=None):
     if "adsbdb" in url:
         return json.dumps({"response": {"flightroute": {"origin": {"iata_code": "YYZ"},
