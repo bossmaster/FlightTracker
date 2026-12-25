@@ -1,9 +1,9 @@
 # Family flight tracker
 
 Show your family where you are: a moving map driven by your own work calendar and
-community ADS-B data. Built for Air Canada pilots who sync their schedule to Google Calendar.
+community ADS-B data. For pilots and crew who sync their schedule to Google Calendar.
 
-**Unofficial personal project. Not affiliated with or endorsed by Air Canada.**
+**Unofficial personal project. Not affiliated with or endorsed by any airline.**
 Check your company's policies on sharing schedule information before you use it.
 
 ## What you need
@@ -61,7 +61,7 @@ and check the provider's terms for your plan.
 A key does not guarantee ocean coverage. That depends on the plan's data sources.
 
 ## Track any flight
-Press **Track a flight** and enter a number such as `AC32`. From and To are optional; if left
+Press **Track a flight** and enter a flight number with its airline code, such as `BA85`. From and To are optional; if left
 blank they come from a community database ([adsbdb](https://www.adsbdb.com)) that can be out of
 date. It uses the free feed only, replaces the screen for everyone, and ends after 12 hours or
 when you press **Back to my schedule**.
@@ -78,9 +78,10 @@ when you press **Back to my schedule**.
 - Only flight numbers, airports and times are kept. Crew names and hotels are never served.
 
 ## Calendar format
-Events are read as flights when the title looks like `YVR  3 NRT` or `YYC  AC200 YVR`.
+Events are read as flights when the title looks like `YVR  3 NRT`.
 If yours look different, change `LEG` in `app.py`, and leave names and personal
-details out of any bug report.
+details out of any bug report. Scheduled flights are looked up under one airline's
+callsigns; for a different airline, also change `callsigns()` in `app.py`.
 
 ## Limits
 - Coverage has gaps over oceans and the far north. The map shows an estimate and says so.
