@@ -97,6 +97,24 @@ try:
     raise SystemExit("bad input accepted")
 except ValueError:
     pass
+# filed route from FlightAware
+def fa(url, headers=None):
+    if url.endswith("/route"):
+        return json.dumps({"fixes": [{"name": "A", "latitude": 65, "longitude": -60},
+                                     {"name": "B", "latitude": None, "longitude": None},
+                                     {"name": "C", "latitude": 55, "longitude": 40}]}).encode()
+    if "aeroapi" in url:
+        return json.dumps({"flights": [{"fa_flight_id": "M-1", "actual_off": "x", "origin": {"code_iata": "YYZ"},
+                                        "destination": {"code_iata": "DEL"}}]}).encode()
+    return feed(url)
+app.fetch, app.FA_KEY, app.PAID_DAILY_LIMIT = fa, "k2", 1000
+app.set_manual("AC43")
+r = app.status()["flight"]
+assert r["route_source"] == "filed" and 150 < len(r["route"]) < 260 and 0 < r["progress"] < 1
+assert min(abs(p[0] - 65) + abs(p[1] + 60) for p in r["route"]) < 1
+used = app.paid["used"]; app.track_manual()
+assert app.paid["used"] == used          # cached, not billed again
+app.FA_KEY = ""
 app.FAKE_NOW = "2030-01-07T00:00:00Z"
 assert app.status()["mode"] != "manual"   # expires
 print("all passed")

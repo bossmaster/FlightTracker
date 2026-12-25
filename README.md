@@ -21,7 +21,7 @@ airline's number but flown by a partner may only be found under the partner's co
 
 Press **Track a flight** and enter a flight number with its airline code, such as `BA85`. From and To are optional; if left
 blank they come from a community database ([adsbdb](https://www.adsbdb.com)) that can be out of
-date. It uses the free feed only, replaces the screen for everyone, and ends after 12 hours or
+date. Positions come from the free feed. It replaces the screen for everyone, and ends after 12 hours or
 when you press **Back to my schedule**.
 
 ## Your own schedule (calendar)
@@ -72,6 +72,10 @@ airborne and adsb.lol has lost it, at most every 5 minutes and 100 requests a da
 `PAID_ORDER` sets which is tried first. The limit resets if the app restarts, so also watch
 usage in your provider account. Each pilot needs their own key: never share or commit it,
 and check the provider's terms for your plan.
+
+With a FlightAware key, the map also draws the **filed flight plan** instead of a straight
+great-circle line, including for flights you add with Track a flight. That costs two requests
+per flight (about 1.5 US cents at current list prices), counted against the daily limit.
 
 A key does not guarantee ocean coverage. That depends on the plan's data sources.
 

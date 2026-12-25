@@ -88,15 +88,15 @@ function draw(s){
     ['Time to go', f.phase === 'arrived' ? null : dur(f.minutes_left)],
     ['Altitude', f.alt_ft ? f.alt_ft.toLocaleString() + ' ft' : null],
     ['Speed', f.speed_kt ? Math.round(f.speed_kt * 1.852) + ' km/h' : null],
-    ['Last signal', ago(f.age_s)]]);
+    ['Last signal', ago(f.age_s)], ['Route', f.route_source === 'filed' ? 'Filed flight plan' : null]]);
   if (!map) return;
   map.invalidateSize({animate:false});   // the footer can change height
   let ref = f.route[0][1];
   const line = f.route.map(([la,lo]) => [la, ref = unwrap(lo, ref)]);
-  const lon = unwrap(f.lon, line[Math.round(f.progress * 64)][1]);
+  const lon = unwrap(f.lon, line[Math.round(f.progress * (line.length - 1))][1]);
   L.polyline(line,{color:'#4ea8ff',weight:3,dashArray:'6 8'}).addTo(layer);
-  for (const p of [line[0], line[64]]) L.circleMarker(p,{radius:7,color:'#fff'}).addTo(layer);
-  const ahead = line[Math.min(64, Math.round(f.progress * 64) + 2)];
+  for (const p of [line[0], line[line.length - 1]]) L.circleMarker(p,{radius:7,color:'#fff'}).addTo(layer);
+  const ahead = line[Math.min(line.length - 1, Math.round(f.progress * (line.length - 1)) + 2)];
   const heading = f.track ?? (Math.atan2((ahead[1]-lon)*Math.cos(f.lat*Math.PI/180), ahead[0]-f.lat) * 180/Math.PI);
   // the glyph points east, so rotate by heading minus 90
   const marker = L.marker([f.lat,lon],{icon:L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,19],
@@ -113,13 +113,13 @@ function drawManual(f){
   stats([['Time to go (estimate)', f.minutes_left == null ? null : dur(f.minutes_left)],
     ['Altitude', f.alt_ft ? f.alt_ft.toLocaleString() + ' ft' : null],
     ['Speed', f.speed_kt ? Math.round(f.speed_kt * 1.852) + ' km/h' : null],
-    ['Last signal', ago(f.age_s)]]);
+    ['Last signal', ago(f.age_s)], ['Route', f.route_source === 'filed' ? 'Filed flight plan' : null]]);
   if (!map) return;
   map.invalidateSize({animate:false});   // the footer can change height
   let ref = f.route ? f.route[0][1] : f.lon;
   const line = f.route ? f.route.map(([la,lo]) => [la, ref = unwrap(lo, ref)]) : [];
   if (line.length) L.polyline(line,{color:'#4ea8ff',weight:3,dashArray:'6 8'}).addTo(layer);
-  const pos = f.lat == null ? null : [f.lat, line.length ? unwrap(f.lon, line[Math.round(f.progress * 64)][1]) : f.lon];
+  const pos = f.lat == null ? null : [f.lat, line.length ? unwrap(f.lon, line[Math.round(f.progress * (line.length - 1))][1]) : f.lon];
   const marker = pos && L.marker(pos,{icon:L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,19],
     html:`<div class="plane" style="transform:rotate(${(f.track ?? 90)-90}deg)">\u2708\uFE0E</div>`})}).addTo(layer);
   if (marker) startGlide(marker, f, pos[1]);

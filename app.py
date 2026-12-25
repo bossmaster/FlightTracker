@@ -24,7 +24,7 @@ paid = {"day": None, "used": 0, "last": 0.0, "fa_ids": {}}
 # Calendar titles: "YVR  3 NRT" (operating) or "YYC  AC200 YVR" (with prefix)
 LEG = re.compile(r"^\s*([A-Z]{3})\s+(?:AC)?(\d{1,4})\s+([A-Z]{3})\s*$")
 
-state = {"legs": [], "cal_ok": None, "live": {}}
+state = {"legs": [], "cal_ok": None, "live": {}, "routes": {}}
 lock = threading.Lock()
 
 def now():
@@ -123,22 +123,88 @@ def fr24_lookup(leg):
     for p in data.get("data") or []:
         return make_fix(p["lat"], p["lon"], p.get("alt"), p.get("gspeed"), p.get("track"), p["timestamp"])
 
+FA_BASE = "https://aeroapi.flightaware.com/aeroapi"
+
+def filed_route(route_key, callsign, pick):
+    """The filed flight plan from FlightAware, looked up once per flight and cached."""
+    if not FA_KEY:
+        return None
+    r = state["routes"].setdefault(route_key, {"points": None, "tries": 0, "next": 0.0})
+    if r["points"] or r["tries"] >= 3 or time.time() < r["next"]:
+        return r if r["points"] else None
+    r.update(tries=r["tries"] + 1, next=time.time() + 900)   # plans can be filed late: retry twice
+    headers = {"x-apikey": FA_KEY}
+    try:
+        flight = pick(paid_get(f"{FA_BASE}/flights/{callsign}", headers).get("flights") or [])
+        if not flight:
+            return None
+        data = paid_get(f"{FA_BASE}/flights/{urllib.parse.quote(flight['fa_flight_id'])}/route", headers)
+        points = [(p["latitude"], p["longitude"]) for p in data.get("fixes") or []
+                  if p.get("latitude") is not None and p.get("longitude") is not None]
+        if len(points) < 2:
+            return None
+        r.update(points=points, orig=(flight.get("origin") or {}).get("code_iata"),
+                 dest=(flight.get("destination") or {}).get("code_iata"))
+        return r
+    except Exception as e:
+        print("route error:", getattr(e, "code", type(e).__name__), flush=True)
+
+def match_leg(leg, flights):
+    """One flight number covers several days: match the origin and departure time."""
+    best = None
+    for f in flights:
+        sched = f.get("scheduled_out") or f.get("scheduled_off")
+        if not sched or (f.get("origin") or {}).get("code_iata") != leg["orig"]:
+            continue
+        gap = abs((parse_time(sched) - leg["dep"]).total_seconds())
+        if gap < 12 * 3600 and (best is None or gap < best[0]):
+            best = (gap, f)
+    return best and best[1]
+
+def leg_route(leg):
+    return filed_route(key(leg), callsigns(leg["num"])[0], lambda flights: match_leg(leg, flights))
+
+def span(p, q):
+    return math.dist(vec(*p), vec(*q))
+
+def build_path(a, b, filed=None):
+    """Evenly spaced points from a to b, through the filed fixes when there are any."""
+    stops = [a, *(filed or []), b]
+    step = max(sum(span(p, q) for p, q in zip(stops, stops[1:])) / 200, 1e-6)
+    out = [a]
+    for p, q in zip(stops, stops[1:]):
+        n = max(1, math.ceil(span(p, q) / step))
+        out += [great_circle(p, q, i / n) for i in range(1, n + 1)]
+    return out
+
+def nearest(path, pos):
+    return min(range(len(path)), key=lambda i: span(path[i], pos))
+
+def length(path):
+    return sum(span(p, q) for p, q in zip(path, path[1:]))
+
+def along(path, f):
+    """The point a fraction f of the way along a path."""
+    left = length(path) * f
+    for p, q in zip(path, path[1:]):
+        d = span(p, q)
+        if d and left <= d:
+            return great_circle(p, q, left / d)
+        left -= d
+    return path[-1]
+
+def progress(path, pos):
+    total = length(path)
+    return round(length(path[:nearest(path, pos) + 1]) / total, 3) if total else 0
+
 def fa_lookup(leg):
-    base, headers = "https://aeroapi.flightaware.com/aeroapi", {"x-apikey": FA_KEY}
+    base, headers = FA_BASE, {"x-apikey": FA_KEY}
     flight_id = paid["fa_ids"].get(key(leg))
     if not flight_id:
-        # One flight number covers several days: match the origin and departure time
-        best = None
-        for f in paid_get(f"{base}/flights/{callsigns(leg['num'])[0]}", headers).get("flights") or []:
-            sched = f.get("scheduled_out") or f.get("scheduled_off")
-            if not sched or (f.get("origin") or {}).get("code_iata") != leg["orig"]:
-                continue
-            gap = abs((parse_time(sched) - leg["dep"]).total_seconds())
-            if gap < 12 * 3600 and (best is None or gap < best[0]):
-                best = (gap, f["fa_flight_id"])
-        if not best:
+        flight = match_leg(leg, paid_get(f"{base}/flights/{callsigns(leg['num'])[0]}", headers).get("flights") or [])
+        if not flight:
             return None
-        flight_id = paid["fa_ids"][key(leg)] = best[1]
+        flight_id = paid["fa_ids"][key(leg)] = flight["fa_flight_id"]
     p = paid_get(f"{base}/flights/{urllib.parse.quote(flight_id)}/position", headers).get("last_position")
     if p:
         alt = p.get("altitude")  # hundreds of feet
@@ -217,10 +283,11 @@ def set_manual(flight, orig="", dest=""):
     for code in (orig, dest):
         if code and code not in AIRPORTS:
             raise ValueError(f"Unknown airport {code}")
+    typed = (orig, dest)
     if not (orig and dest):
         found = find_route(callsign)
         orig, dest = orig or found[0], dest or found[1]
-    manual = {"flight": name, "callsign": callsign, "fix": None, "since": now(),
+    manual = {"flight": name, "callsign": callsign, "fix": None, "since": now(), "typed": typed, "filed": None,
               "orig": orig if orig in AIRPORTS else None, "dest": dest if dest in AIRPORTS else None}
     with lock:
         state["manual"] = manual
@@ -240,6 +307,25 @@ def track_manual():
             manual["fix"] = fix
     except Exception as e:
         print("adsb error:", type(e).__name__, flush=True)
+    add_manual_route(manual)
+
+def add_manual_route(manual):
+    orig, dest = manual["typed"]
+    def pick(flights):
+        flights = [f for f in flights if (not orig or (f.get("origin") or {}).get("code_iata") == orig)
+                   and (not dest or (f.get("destination") or {}).get("code_iata") == dest)]
+        airborne = [f for f in flights if f.get("actual_off") and not f.get("actual_on")]
+        if airborne:
+            return airborne[0]
+        timed = [f for f in flights if f.get("scheduled_out")]
+        return min(timed, key=lambda f: abs((parse_time(f["scheduled_out"]) - now()).total_seconds()), default=None)
+    r = filed_route(f"manual:{manual['callsign']}:{orig}:{dest}:{manual['since'].date()}", manual["callsign"], pick)
+    if r:
+        # FlightAware knows today's airports better than the community route list
+        for end in ("orig", "dest"):
+            if r.get(end) in AIRPORTS:
+                manual[end] = r[end]
+        manual["filed"] = r["points"]
 
 def manual_status(manual, t):
     a = point(manual["orig"]) if manual["orig"] else None
@@ -253,13 +339,14 @@ def manual_status(manual, t):
          **{k: fix[k] if live else None for k in ("alt_ft", "speed_kt", "track")}}
     if a and b:
         A, B = (a["lat"], a["lon"]), (b["lat"], b["lon"])
-        f["route"] = [list(great_circle(A, B, i / 64)) for i in range(65)]
+        path = build_path(A, B, manual["filed"])
+        f["route"] = [list(p) for p in path]
+        f["route_source"] = "filed" if manual["filed"] else "direct"
         if fix:
             pos = (fix["lat"], fix["lon"])
-            flown, left = math.dist(vec(*A), vec(*pos)), math.dist(vec(*pos), vec(*B))
-            f["progress"] = round(flown / (flown + left), 3) if flown + left else 0
+            f["progress"] = progress(path, pos)
             if live and not fix["ground"] and (fix["speed_kt"] or 0) > 150:
-                km = 2 * 6371 * math.asin(min(1, math.dist(vec(*pos), vec(*B)) / 2))
+                km = 6371 * length([pos, *path[nearest(path, pos) + 1:]])
                 f["minutes_left"] = round(km / 1.852 / fix["speed_kt"] * 60)
     return {"name": NAME, "now": t.isoformat(), "mode": "manual", "flight": f, "next": None}
 
@@ -301,17 +388,20 @@ def status():
     live = live_all.get(key(leg))
     total = max((leg["arr"] - leg["dep"]).total_seconds(), 60)
     frac = max(0, min(1, (t - leg["dep"]).total_seconds() / total))
+    filed = state["routes"].get(key(leg), {}).get("points")
+    path = build_path(A, B, filed)
     eta, pos, source = leg["arr"], None, "schedule"
 
     if live and (t - live["at"]).total_seconds() < FRESH:
         pos, source = (live["lat"], live["lon"]), "live"
     elif live and not live["ground"]:
         # Signal lost (ocean, Arctic): carry on from the last fix toward the destination
-        span = max((leg["arr"] - live["at"]).total_seconds(), 60)
-        f = max(0, min(1, (t - live["at"]).total_seconds() / span))
-        pos, source = great_circle((live["lat"], live["lon"]), B, f), "estimated"
+        remaining = max((leg["arr"] - live["at"]).total_seconds(), 60)
+        f = max(0, min(1, (t - live["at"]).total_seconds() / remaining))
+        last = (live["lat"], live["lon"])
+        pos, source = along([last, *path[nearest(path, last) + 1:], B], f), "estimated"
     else:
-        pos = great_circle(A, B, frac)
+        pos = along(path, frac)
 
     if t < leg["dep"] and (source != "live" or live["ground"]):
         phase = "boarding"
@@ -323,15 +413,13 @@ def status():
     else:
         phase = "in the air"
 
-    flown = math.dist(vec(*A), vec(*pos))
-    left = math.dist(vec(*pos), vec(*B))
     out.update(mode="flight", flight={
         **describe(leg), "phase": phase, "source": source, "lat": pos[0], "lon": pos[1],
-        "progress": round(flown / (flown + left), 3) if flown + left else 0,
+        "progress": progress(path, pos),
         "minutes_left": max(0, round((eta - t).total_seconds() / 60)),
         "age_s": round((t - live["at"]).total_seconds()) if live and source == "live" else None,
         **{k: (live or {}).get(k) if source == "live" else None for k in ("alt_ft", "speed_kt", "track")},
-        "route": [list(great_circle(A, B, i / 64)) for i in range(65)],
+        "route": [list(p) for p in path], "route_source": "filed" if filed else "direct",
     })
     return out
 
@@ -376,6 +464,7 @@ def poll():
             with lock:
                 leg = current_leg(state["legs"], now())
             if leg:
+                leg_route(leg)
                 track_leg(leg)
         except Exception as e:
             print("tracking error:", e, flush=True)
