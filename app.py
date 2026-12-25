@@ -81,17 +81,22 @@ def callsigns(num):
     n = int(num)
     return [f"ACA{n}"] + ([f"ROU{n}"] if 1000 <= n < 2000 else []) + ([f"JZA{n}"] if n >= 7000 else [])
 
+def lookup_callsign(cs):
+    data = json.loads(fetch(f"{ADSB_BASE}/callsign/{cs}"))
+    for ac in data.get("ac") or []:
+        if ac.get("lat") is None or ac.get("seen_pos", 0) > 120:
+            continue
+        alt = ac.get("alt_baro")
+        return {"lat": ac["lat"], "lon": ac["lon"], "ground": alt == "ground",
+                "alt_ft": 0 if alt == "ground" else alt, "speed_kt": ac.get("gs"),
+                "track": ac.get("track"), "reg": ac.get("r"), "type": ac.get("t"), "at": now()}
+    return None
+
 def lookup(leg):
     for cs in callsigns(leg["num"]):
-        data = json.loads(fetch(f"{ADSB_BASE}/callsign/{cs}"))
-        for ac in data.get("ac") or []:
-            if ac.get("lat") is None or ac.get("seen_pos", 0) > 120:
-                continue
-            alt = ac.get("alt_baro")
-            return {"lat": ac["lat"], "lon": ac["lon"], "ground": alt == "ground",
-                    "alt_ft": 0 if alt == "ground" else alt, "speed_kt": ac.get("gs"),
-                    "track": ac.get("track"), "reg": ac.get("r"), "type": ac.get("t"), "at": now()}
-    return None
+        fix = lookup_callsign(cs)
+        if fix:
+            return fix
 
 def paid_get(url, headers):
     """One billed request, counted against the daily limit."""
@@ -174,6 +179,79 @@ def track_leg(leg):
             # Report the kind of error only, never the request or the key
             print(f"{name} error:", getattr(e, "code", type(e).__name__), flush=True)
 
+# Manual tracking: follow any flight number for a while (free feed only)
+ICAO = {"AC": "ACA", "RV": "ROU", "QK": "JZA", "WS": "WJA", "PD": "POE", "TS": "TSC", "UA": "UAL",
+        "AA": "AAL", "DL": "DAL", "BA": "BAW", "LH": "DLH", "AF": "AFR", "NH": "ANA", "JL": "JAL"}
+MANUAL_HOURS = 12
+
+def parse_flight(text):
+    m = re.match(r"^(?:([A-Z]{3})|([A-Z0-9]{2}))0*(\d{1,4})$", re.sub(r"\s", "", str(text).upper()))
+    if not m or not (m.group(1) or m.group(2) in ICAO):
+        raise ValueError("Use a flight number like AC32")
+    code = m.group(1) or ICAO[m.group(2)]
+    iata = next((k for k, v in ICAO.items() if v == code), code)
+    return f"{iata}{m.group(3)}", f"{code}{m.group(3)}"
+
+def find_route(callsign):
+    """Community route database. It can be missing or out of date."""
+    try:
+        data = json.loads(fetch(f"https://api.adsbdb.com/v0/callsign/{callsign}"))
+        r = data["response"]["flightroute"]
+        return r["origin"]["iata_code"], r["destination"]["iata_code"]
+    except Exception:
+        return None, None
+
+def set_manual(flight, orig="", dest=""):
+    name, callsign = parse_flight(flight)
+    orig, dest = str(orig).strip().upper(), str(dest).strip().upper()
+    for code in (orig, dest):
+        if code and code not in AIRPORTS:
+            raise ValueError(f"Unknown airport {code}")
+    if not (orig and dest):
+        found = find_route(callsign)
+        orig, dest = orig or found[0], dest or found[1]
+    manual = {"flight": name, "callsign": callsign, "fix": None, "since": now(),
+              "orig": orig if orig in AIRPORTS else None, "dest": dest if dest in AIRPORTS else None}
+    with lock:
+        state["manual"] = manual
+    track_manual()
+
+def track_manual():
+    manual = state.get("manual")
+    if not manual:
+        return
+    if now() - manual["since"] > timedelta(hours=MANUAL_HOURS):
+        with lock:
+            state["manual"] = None
+        return
+    try:
+        fix = lookup_callsign(manual["callsign"])
+        if fix:
+            manual["fix"] = fix
+    except Exception as e:
+        print("adsb error:", type(e).__name__, flush=True)
+
+def manual_status(manual, t):
+    a = point(manual["orig"]) if manual["orig"] else None
+    b = point(manual["dest"]) if manual["dest"] else None
+    fix = manual["fix"]
+    live = bool(fix) and (t - fix["at"]).total_seconds() < FRESH
+    f = {"flight": manual["flight"], "from": a, "to": b, "source": "live" if live else "none",
+         "lat": fix and fix["lat"], "lon": fix and fix["lon"], "progress": None, "minutes_left": None,
+         "route": None, "phase": "not heard" if not fix else "on the ground" if fix["ground"] else "in the air",
+         **{k: fix[k] if live else None for k in ("alt_ft", "speed_kt", "track")}}
+    if a and b:
+        A, B = (a["lat"], a["lon"]), (b["lat"], b["lon"])
+        f["route"] = [list(great_circle(A, B, i / 64)) for i in range(65)]
+        if fix:
+            pos = (fix["lat"], fix["lon"])
+            flown, left = math.dist(vec(*A), vec(*pos)), math.dist(vec(*pos), vec(*B))
+            f["progress"] = round(flown / (flown + left), 3) if flown + left else 0
+            if live and not fix["ground"] and (fix["speed_kt"] or 0) > 150:
+                km = 2 * 6371 * math.asin(min(1, math.dist(vec(*pos), vec(*B)) / 2))
+                f["minutes_left"] = round(km / 1.852 / fix["speed_kt"] * 60)
+    return {"name": NAME, "now": t.isoformat(), "mode": "manual", "flight": f, "next": None}
+
 def current_leg(legs, t):
     """The leg being flown (or about to be), allowing for delays."""
     for i, l in enumerate(legs):
@@ -192,6 +270,9 @@ def key(l):
 
 def status():
     t = now()
+    manual = state.get("manual")
+    if manual and t - manual["since"] <= timedelta(hours=MANUAL_HOURS):
+        return manual_status(manual, t)
     with lock:
         legs, live_all, cal_ok = state["legs"], dict(state["live"]), state["cal_ok"]
         leg = current_leg(legs, t)
@@ -250,6 +331,11 @@ def tiny():
     """Small payload for an ESP32 display."""
     s = status()
     f = s["flight"]
+    if s["mode"] == "manual":
+        return {"m": "manual", "fl": f["flight"], "o": f["from"] and f["from"]["code"],
+                "d": f["to"] and f["to"]["code"], "p": f["progress"], "min": f["minutes_left"],
+                "alt": f["alt_ft"], "gs": f["speed_kt"], "lat": f["lat"], "lon": f["lon"],
+                "ph": f["phase"], "src": f["source"]}
     if f:
         return {"m": "flight", "fl": f["flight"], "o": f["from"]["code"], "d": f["to"]["code"],
                 "p": f["progress"], "min": f["minutes_left"], "alt": f["alt_ft"],
@@ -281,6 +367,7 @@ def poll():
                 track_leg(leg)
         except Exception as e:
             print("tracking error:", e, flush=True)
+        track_manual()
         time.sleep(20)
 
 class Handler(BaseHTTPRequestHandler):
@@ -304,6 +391,29 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        if self.path != "/api/track":
+            return self.send_error(404)
+        # JSON only, so another website can't submit this with a plain form
+        if not self.headers.get("Content-Type", "").startswith("application/json"):
+            return self.send_error(415)
+        code, reply = 200, {"ok": True}
+        try:
+            body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1000)))
+            if body.get("flight"):
+                set_manual(body["flight"], body.get("from", ""), body.get("to", ""))
+            else:
+                with lock:
+                    state["manual"] = None
+        except (ValueError, AttributeError) as e:
+            code, reply = 400, {"ok": False, "error": str(e)}
+        data = json.dumps(reply).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 

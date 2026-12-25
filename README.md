@@ -60,6 +60,12 @@ and check the provider's terms for your plan.
 
 A key does not guarantee ocean coverage. That depends on the plan's data sources.
 
+## Track any flight
+Press **Track a flight** and enter a number such as `AC32`. From and To are optional; if left
+blank they come from a community database ([adsbdb](https://www.adsbdb.com)) that can be out of
+date. It uses the free feed only, replaces the screen for everyone, and ends after 12 hours or
+when you press **Back to my schedule**.
+
 ## Endpoints
 - `/` map page
 - `/api/status` full JSON

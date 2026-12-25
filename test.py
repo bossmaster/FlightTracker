@@ -77,4 +77,23 @@ assert len(calls) == 1          # fresh fix: free feed only
 app.FAKE_NOW = "2030-01-05T23:20:00Z"; app.paid["last"] = 0; app.PAID_DAILY_LIMIT = app.paid["used"]
 calls.clear(); app.track_leg(leg)
 assert len(calls) == 1          # daily limit blocks paid requests
+# manual tracking
+assert app.parse_flight("ac 32") == ("AC32", "ACA32")
+def feed(url, headers=None):
+    if "adsbdb" in url:
+        return json.dumps({"response": {"flightroute": {"origin": {"iata_code": "YYZ"},
+                                                        "destination": {"iata_code": "DEL"}}}}).encode()
+    return json.dumps({"ac": [{"lat": 60.0, "lon": -20.0, "alt_baro": 37000, "gs": 500, "track": 60}]}).encode()
+app.fetch = feed
+app.set_manual("AC42")
+r = app.status()
+assert r["mode"] == "manual" and r["flight"]["to"]["code"] == "DEL" and r["flight"]["minutes_left"] > 0
+assert app.tiny()["m"] == "manual"
+try:
+    app.set_manual("hello")
+    raise SystemExit("bad input accepted")
+except ValueError:
+    pass
+app.FAKE_NOW = "2030-01-07T00:00:00Z"
+assert app.status()["mode"] != "manual"   # expires
 print("all passed")
