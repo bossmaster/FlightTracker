@@ -53,6 +53,9 @@ For a wall screen, point any browser in kiosk mode at that address.
 
 Runs on its own with a screen and is set up from a phone. See [pi/README.md](pi/README.md).
 
+## ESP32 desk display (untested)
+A 0.96 inch OLED screen that reads from your tracker: see [esp32/README.md](esp32/README.md).
+
 ## Unraid
 Paste one line into the Unraid terminal (the `>_` icon, top right):
 
