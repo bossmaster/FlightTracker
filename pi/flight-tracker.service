@@ -1,0 +1,15 @@
+[Unit]
+Description=Family flight tracker
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+User=flighttracker
+StateDirectory=flight-tracker
+Environment=PORT=80
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+ExecStart=/opt/flight-tracker/venv/bin/python /opt/flight-tracker/device.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

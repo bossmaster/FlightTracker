@@ -143,4 +143,9 @@ async function tick(){
   catch (e) { set('sub','Can\u2019t reach the tracker. The information shown may be out of date.'); }
 }
 tick(); setInterval(tick, 15000);
+// plug-in gadget only: the attached screen can show the code needed to change settings
+if (location.hostname === 'localhost') fetch('code').then(r => { if (r.ok) {
+  const link = document.createElement('a'); link.href = 'code'; link.textContent = 'Settings code';
+  link.style.cssText = 'color:#9fb0c7;position:absolute;right:2vw;bottom:2vh;z-index:1000';
+  document.body.append(link); } });
 </script></body></html>

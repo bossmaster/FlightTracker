@@ -1,0 +1,17 @@
+[Unit]
+Description=Flight tracker screen
+After=systemd-user-sessions.service flight-tracker.service
+Conflicts=getty@tty1.service
+
+[Service]
+User=ftscreen
+PAMName=login
+TTYPath=/dev/tty1
+StandardInput=tty
+UtmpIdentifier=tty1
+ExecStartPre=/bin/sleep 5
+ExecStart=/usr/bin/cage -- /bin/sh -c 'exec "$(command -v chromium || command -v chromium-browser)" --kiosk --ozone-platform=wayland --noerrdialogs --disable-infobars --incognito http://localhost/'
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

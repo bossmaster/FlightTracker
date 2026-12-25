@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -r requirements.txt && python test.py
+      - run: pip install -r requirements.txt && python test.py && python test_device.py
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
