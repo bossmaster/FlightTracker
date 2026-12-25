@@ -26,7 +26,7 @@ input{width:7em;text-transform:uppercase}
 <header><img src="icon.png" alt=""><h1 id="title">Loading…</h1><div id="sub"></div></header>
 <button id="open">Track a flight</button>
 <form id="form" hidden>
-  <input id="fl" placeholder="AC32" required aria-label="Flight number">
+  <input id="fl" placeholder="BA85" required aria-label="Flight number">
   <input id="from" placeholder="From" maxlength="3" aria-label="From airport, optional">
   <input id="to" placeholder="To" maxlength="3" aria-label="To airport, optional">
   <button>Track</button><button type="button" id="clear">Back to my schedule</button>
@@ -41,6 +41,8 @@ const layer = map && L.layerGroup().addTo(map);
 let shown = '';
 let glide = null;   // the plane marker being moved between position reports
 const time = s => new Date(s).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+// show house-airline flights by number only
+const label = n => n.replace(/^AC(?=\d)/, 'Flight ');
 const dur = m => m >= 60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`;
 const set = (id, text) => document.getElementById(id).textContent = text;
 function stats(items){
@@ -66,7 +68,7 @@ setInterval(() => {
 }, 1000);
 function draw(s){
   const f = s.flight, n = s.next;
-  const nextText = n ? `Next: ${n.flight} to ${n.to.city}, ${time(n.departs)}` : 'No upcoming flights on the schedule';
+  const nextText = n ? `Next: ${label(n.flight)} to ${n.to.city}, ${time(n.departs)}` : 'No upcoming flights on the schedule';
   layer && layer.clearLayers();
   glide = null;
   if (s.mode === 'manual') return drawManual(f);
@@ -80,7 +82,7 @@ function draw(s){
   const head = {boarding:`${s.name} leaves ${f.from.city} soon`, taxiing:`${s.name} is taxiing in ${f.from.city}`,
     arrived:`${s.name} has arrived in ${f.to.city}`, 'in the air':`${s.name} is flying to ${f.to.city}`}[f.phase];
   set('title', head);
-  set('sub', `${f.flight} · ${f.from.city} (${f.from.code}) → ${f.to.city} (${f.to.code}) · ` +
+  set('sub', `${label(f.flight)} · ${f.from.city} (${f.from.code}) → ${f.to.city} (${f.to.code}) · ` +
     ({live:'live position', estimated:'estimated (no signal)', schedule:'estimated from schedule'})[f.source]);
   stats([['Departs', time(f.departs)], ['Scheduled arrival', time(f.arrives)],
     ['Time to go', f.phase === 'arrived' ? null : dur(f.minutes_left)],
@@ -104,7 +106,7 @@ function draw(s){
   if (shown !== id) map.fitBounds(line,{padding:[40,40],animate:false}); shown = id;
 }
 function drawManual(f){
-  set('title', `Tracking ${f.flight}`);
+  set('title', `Tracking ${label(f.flight)}`);
   const route = f.from && f.to ? `${f.from.city} (${f.from.code}) → ${f.to.city} (${f.to.code}) · ` : '';
   set('sub', route + (f.source === 'live' ? `${f.phase}, live position` :
     f.lat == null ? 'not picked up right now' : 'last known position'));

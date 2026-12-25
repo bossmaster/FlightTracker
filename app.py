@@ -188,7 +188,7 @@ MANUAL_HOURS = 12
 def parse_flight(text):
     m = re.match(r"^(?:([A-Z]{3})|([A-Z0-9]{2}))0*(\d{1,4})$", re.sub(r"\s", "", str(text).upper()))
     if not m or not (m.group(1) or m.group(2) in ICAO):
-        raise ValueError("Use a flight number like AC32")
+        raise ValueError("Use a flight number with its airline code, like BA85")
     code = m.group(1) or ICAO[m.group(2)]
     iata = next((k for k, v in ICAO.items() if v == code), code)
     return f"{iata}{m.group(3)}", f"{code}{m.group(3)}"
