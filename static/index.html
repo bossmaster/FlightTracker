@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight tracker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#0b1220;color:#eef2f7;font-family:system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+header,footer{padding:2vh 3vw}
+h1{margin:0;font-size:clamp(20px,5vh,56px)}
+#sub{color:#9fb0c7;font-size:clamp(14px,2.6vh,28px)}
+#map{flex:1;background:#14203a}
+.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+footer{display:flex;flex-wrap:wrap;gap:1vh 5vw;font-size:clamp(14px,3vh,32px)}
+footer small{display:block;color:#9fb0c7;font-size:.6em}
+.plane{font-size:38px;line-height:38px;color:#ffd166;text-shadow:0 0 6px #000}
+</style></head><body>
+<header><h1 id="title">Loading…</h1><div id="sub"></div></header>
+<div id="map"></div>
+<footer id="stats"></footer>
+<script>
+const map = window.L && L.map('map',{zoomControl:false}).setView([48,-95],3);
+if (map) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:12}).addTo(map);
+const layer = map && L.layerGroup().addTo(map);
+let shown = '';
+const time = s => new Date(s).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});
+const dur = m => m >= 60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`;
+const set = (id, text) => document.getElementById(id).textContent = text;
+function stats(items){
+  const box = document.getElementById('stats'); box.replaceChildren();
+  for (const [label, value] of items) if (value != null) {
+    const d = document.createElement('div'), s = document.createElement('small');
+    s.textContent = label; d.append(s, String(value)); box.append(d);
+  }
+}
+// keep longitudes continuous across the date line
+const unwrap = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
+function draw(s){
+  const f = s.flight, n = s.next;
+  const nextText = n ? `Next: ${n.flight} to ${n.to.city}, ${time(n.departs)}` : 'No upcoming flights on the schedule';
+  layer && layer.clearLayers();
+  if (!f) {
+    set('title', s.mode === 'home' ? 'No flight right now' : `${s.name} is in ${s.place.city}`);
+    set('sub', nextText); stats([]);
+    if (map) { L.circleMarker([s.place.lat,s.place.lon],{radius:9,color:'#ffd166'}).addTo(layer);
+      if (shown !== s.place.code) map.setView([s.place.lat,s.place.lon],5); shown = s.place.code; }
+    return;
+  }
+  const head = {boarding:`${s.name} leaves ${f.from.city} soon`, taxiing:`${s.name} is taxiing in ${f.from.city}`,
+    arrived:`${s.name} has arrived in ${f.to.city}`, 'in the air':`${s.name} is flying to ${f.to.city}`}[f.phase];
+  set('title', head);
+  set('sub', `${f.flight} · ${f.from.city} (${f.from.code}) → ${f.to.city} (${f.to.code}) · ` +
+    ({live:'live position', estimated:'estimated (no signal)', schedule:'estimated from schedule'})[f.source]);
+  stats([['Departs', time(f.departs)], ['Scheduled arrival', time(f.arrives)],
+    ['Time to go', f.phase === 'arrived' ? null : dur(f.minutes_left)],
+    ['Altitude', f.alt_ft ? f.alt_ft.toLocaleString() + ' ft' : null],
+    ['Speed', f.speed_kt ? Math.round(f.speed_kt * 1.852) + ' km/h' : null]]);
+  if (!map) return;
+  let ref = f.route[0][1];
+  const line = f.route.map(([la,lo]) => [la, ref = unwrap(lo, ref)]);
+  const lon = unwrap(f.lon, line[Math.round(f.progress * 64)][1]);
+  L.polyline(line,{color:'#4ea8ff',weight:3,dashArray:'6 8'}).addTo(layer);
+  for (const p of [line[0], line[64]]) L.circleMarker(p,{radius:7,color:'#fff'}).addTo(layer);
+  const ahead = line[Math.min(64, Math.round(f.progress * 64) + 2)];
+  const heading = f.track ?? (Math.atan2((ahead[1]-lon)*Math.cos(f.lat*Math.PI/180), ahead[0]-f.lat) * 180/Math.PI);
+  // the glyph points east, so rotate by heading minus 90
+  L.marker([f.lat,lon],{icon:L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,19],
+    html:`<div class="plane" style="transform:rotate(${heading-90}deg)">\u2708\uFE0E</div>`})}).addTo(layer);
+  const id = f.flight + f.departs;
+  if (shown !== id) map.fitBounds(line,{padding:[40,40]}); shown = id;
+}
+async function tick(){
+  try { const r = await fetch('api/status',{cache:'no-store'}); if (!r.ok) throw 0; draw(await r.json()); }
+  catch (e) { set('sub','Can\u2019t reach the tracker. The information shown may be out of date.'); }
+}
+tick(); setInterval(tick, 15000);
+</script></body></html>

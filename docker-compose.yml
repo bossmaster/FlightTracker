@@ -1,0 +1,8 @@
+services:
+  flight-tracker:
+    build: .
+    container_name: flight-tracker
+    env_file: .env
+    ports:
+      - "8099:8099"
+    restart: unless-stopped
