@@ -1,0 +1,162 @@
+# ESPHome version of the desk display (ESP32 + 0.96" SSD1306, 128x64, I2C).
+# Compiles, but NOT YET TESTED ON REAL HARDWARE.
+substitutions:
+  tracker: "192.168.1.20:8099"   # <- your tracker's address and port
+  sda: "GPIO21"                  # ESP32-S3: GPIO8   ESP32-C3: GPIO5
+  scl: "GPIO22"                  # ESP32-S3: GPIO9   ESP32-C3: GPIO6
+
+esphome:
+  name: flight-display
+  friendly_name: Flight display
+
+esp32:
+  board: esp32dev                # or esp32-s3-devkitc-1 / esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+api:
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:                            # fallback setup network if Wi-Fi fails
+    ssid: "Flight-Display-Setup"
+captive_portal:
+
+globals:
+  - id: payload
+    type: std::string
+
+time:
+  - platform: sntp
+    id: clock_utc
+    timezone: "UTC0"
+
+http_request:
+  timeout: 6s
+
+interval:
+  - interval: 15s
+    then:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - http_request.get:
+                url: "http://${tracker}/api/tiny"
+                capture_response: true
+                max_response_buffer_size: 2048
+                on_response:
+                  then:
+                    - lambda: |-
+                        if (response->status_code == 200) id(payload) = body;
+            - component.update: oled
+
+text_sensor:
+  - platform: template
+    name: "Flight"
+    update_interval: 30s
+    lambda: |-
+      std::string out = "";
+      json::parse_json(id(payload), [&](JsonObject d) -> bool {
+        out = d["fl"] | "";
+        return true;
+      });
+      return out;
+  - platform: template
+    name: "Flight status"
+    update_interval: 30s
+    lambda: |-
+      std::string out = "";
+      json::parse_json(id(payload), [&](JsonObject d) -> bool {
+        out = d["ph"] | (d["m"] | "");
+        return true;
+      });
+      return out;
+
+i2c:
+  sda: ${sda}
+  scl: ${scl}
+
+font:
+  - file: "gfonts://Roboto Mono@700"
+    id: big
+    size: 17
+  - file: "gfonts://Roboto Mono"
+    id: small
+    size: 11
+
+display:
+  - platform: ssd1306_i2c
+    id: oled
+    model: "SSD1306 128x64"
+    address: 0x3C
+    update_interval: never
+    lambda: |-
+      if (id(payload).empty()) {
+        it.print(64, 24, id(small), TextAlign::TOP_CENTER, "Looking for tracker");
+        return;
+      }
+      json::parse_json(id(payload), [&](JsonObject d) -> bool {
+        // same as the web page: AC426 shows as Flight 426
+        auto name = [](const char *fl) {
+          std::string s = fl ? fl : "";
+          if (s.size() > 2 && s.compare(0, 2, "AC") == 0 && isdigit(s[2])) s = "Flight " + s.substr(2);
+          return s;
+        };
+        auto duration = [](long m) {
+          char b[20];
+          if (m >= 2880) snprintf(b, sizeof(b), "%ldd %ldh", m / 1440, m / 60 % 24);
+          else if (m >= 60) snprintf(b, sizeof(b), "%ldh %ldm", m / 60, m % 60);
+          else snprintf(b, sizeof(b), "%ldm", m);
+          return std::string(b);
+        };
+        std::string mode = d["m"] | "";
+        if (mode == "flight" || mode == "manual") {
+          it.print(0, 0, id(big), d["o"] | "---");
+          it.print(127, 0, id(big), TextAlign::TOP_RIGHT, d["d"] | "---");
+          it.print(64, 18, id(small), TextAlign::TOP_CENTER, name(d["fl"] | "").c_str());
+          if (d["p"].is<float>()) {
+            float p = d["p"];
+            int x = 4 + (int) (std::max(0.0f, std::min(1.0f, p)) * 116);
+            it.horizontal_line(4, 34, 120);
+            it.filled_circle(4, 34, 2);
+            it.circle(123, 34, 2);
+            it.filled_triangle(x - 4, 30, x + 6, 34, x - 4, 38);
+          }
+          std::string middle = d["ph"] | "";
+          if (middle == "in the air" && d["min"].is<long>()) middle = duration(d["min"]) + " to go";
+          it.print(64, 39, id(small), TextAlign::TOP_CENTER, middle.c_str());
+          std::string source = d["src"] | "";
+          if (source == "live" && d["alt"].is<long>() && d["gs"].is<float>())
+            it.printf(64, 51, id(small), TextAlign::TOP_CENTER, "%ldft %.0fkm/h",
+                      d["alt"].as<long>(), d["gs"].as<float>() * 1.852f);
+          else if (source != "live")
+            it.print(64, 51, id(small), TextAlign::TOP_CENTER, source == "none" ? "no signal" : "estimated");
+          return true;
+        }
+        if (mode == "home") it.print(64, 0, id(big), TextAlign::TOP_CENTER, "At home");
+        else it.printf(64, 0, id(big), TextAlign::TOP_CENTER, "In %s", d["at"] | "");
+        if (d["next"].isNull()) {
+          it.print(64, 30, id(small), TextAlign::TOP_CENTER, "No flights coming up");
+          return true;
+        }
+        it.printf(64, 22, id(small), TextAlign::TOP_CENTER, "Next: %s", name(d["next"]["fl"] | "").c_str());
+        it.printf(64, 36, id(small), TextAlign::TOP_CENTER, "to %s", d["next"]["d"] | "");
+        int y, mo, day, h, mi;
+        auto now = id(clock_utc).utcnow();
+        if (now.is_valid() && sscanf(d["next"]["dep"] | "", "%d-%d-%dT%d:%d", &y, &mo, &day, &h, &mi) == 5) {
+          // days since 1970 (UTC), without depending on the device's time zone
+          int yy = y - (mo <= 2);
+          int era = yy / 400, yoe = yy - era * 400;
+          int doy = (153 * (mo + (mo > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+          long days = era * 146097L + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468L;
+          long wait = (days * 86400L + h * 3600L + mi * 60L - (long) now.timestamp) / 60;
+          if (wait > 0)
+            it.printf(64, 50, id(small), TextAlign::TOP_CENTER, "leaves in %s", duration(wait).c_str());
+        }
+        return true;
+      });
