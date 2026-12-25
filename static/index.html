@@ -24,7 +24,7 @@ const map = window.L && L.map('map',{zoomControl:false}).setView([48,-95],3);
 if (map) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:12}).addTo(map);
 const layer = map && L.layerGroup().addTo(map);
 let shown = '';
-const time = s => new Date(s).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});
+const time = s => new Date(s).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const dur = m => m >= 60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`;
 const set = (id, text) => document.getElementById(id).textContent = text;
 function stats(items){
