@@ -34,7 +34,15 @@ HOTEL_ZOOM_KM = zoom_km(os.environ.get("HOTEL_ZOOM_KM"))
 SHOW_WEATHER = setting("SHOW_WEATHER", False)                # weather in the layover city
 SHOW_LOCAL_TIME = setting("SHOW_LOCAL_TIME", False)          # the time there
 SHOW_HOME_COUNTDOWN = setting("SHOW_HOME_COUNTDOWN", False)  # time left until home
-HOME_AFTER_TRIP = timedelta(hours=2)                         # the drive home after the trip ends
+
+def drive_time(value):
+    """Minutes from the end of a trip to the front door. Blank or unrecognised means none."""
+    try:
+        return timedelta(minutes=min(1440.0, max(0.0, float(value))))
+    except (TypeError, ValueError):
+        return timedelta(0)
+
+DRIVE_HOME = drive_time(os.environ.get("DRIVE_HOME_MINUTES"))
 WEATHER = "https://api.open-meteo.com/v1/forecast"           # free for non-commercial use, no key
 GEOCODER = "https://nominatim.openstreetmap.org/search"
 # Optional paid feeds. Each user supplies their own key; blank means unused.
@@ -502,8 +510,8 @@ def status():
     when = leg["dep"] if leg else t
     trip = next((x for x in trips if x[1] >= when), None)      # this trip, or the next one
     out["trip"] = {"start": trip[0].isoformat(), "end": trip[1].isoformat()} if trip and SHOW_TRIP_TIMES else None
-    away = next((x for x in trips if x[0] <= t < x[1] + HOME_AFTER_TRIP), None)
-    out["home_in"] = (round((away[1] + HOME_AFTER_TRIP - t).total_seconds() / 60)
+    away = next((x for x in trips if x[0] <= t < x[1] + DRIVE_HOME), None)
+    out["home_in"] = (round((away[1] + DRIVE_HOME - t).total_seconds() / 60)
                       if away and SHOW_HOME_COUNTDOWN else None)
     if not leg:
         stay = current_stay(stays, t)

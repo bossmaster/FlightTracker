@@ -178,7 +178,12 @@ app.FAKE_NOW = "tomorrow"
 assert app.now().year < 2030
 # weather, local time and countdown
 app.SHOW_LAYOVER, app.SHOW_WEATHER, app.SHOW_LOCAL_TIME, app.SHOW_HOME_COUNTDOWN = True, False, False, False
+assert [app.drive_time(v).total_seconds() / 60 for v in ("120", "", "soon", "-5", None)] == [120, 0, 0, 0, 0]
 app.FAKE_NOW = "2030-01-06T12:00:00Z"
+app.SHOW_HOME_COUNTDOWN = True
+assert app.status()["home_in"] == 34 * 60 + 15              # no drive set: the trip's end
+app.DRIVE_HOME = app.drive_time("120")
+app.SHOW_HOME_COUNTDOWN = False
 r = app.status()
 assert r["mode"] == "layover" and r["home_in"] is None and "weather" not in r and "local_tz" not in r
 asked.clear()
@@ -192,7 +197,7 @@ app.SHOW_WEATHER = app.SHOW_LOCAL_TIME = app.SHOW_HOME_COUNTDOWN = True
 app.refresh_weather(); app.refresh_weather()
 r = app.status()
 assert len(asked) == 1 and r["weather"] == {"temp_c": -3, "sky": "Snow"} and r["local_tz"] == "Asia/Tokyo"
-assert r["home_in"] == 36 * 60 + 15                          # trip ends 7th 22:15, plus 2 hours
+assert r["home_in"] == 36 * 60 + 15                          # trip ends 7th 22:15, plus the drive
 app.FAKE_NOW = "2030-01-07T23:00:00Z"
 assert app.status()["home_in"] == 75                          # landed, still driving
 app.FAKE_NOW = "2030-01-08T01:00:00Z"
