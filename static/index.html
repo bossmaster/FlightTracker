@@ -21,7 +21,7 @@ button,input{font:inherit;font-size:16px;border-radius:6px;border:1px solid #456
 input{width:7em;text-transform:uppercase}
 #form{gap:8px;flex-wrap:wrap;align-items:center;padding:0 3vw 1vh}
 #form:not([hidden]){display:flex}
-.plane svg{display:block;fill:#ffd166;stroke:#0b1220;stroke-width:2.5;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 0 3px #000)}
+.plane svg{display:block;fill:#ffd166;stroke:#0b1220;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 0 3px #000)}
 </style></head><body>
 <header><img src="icon.png" alt=""><h1 id="title">Loading…</h1><div id="sub"></div></header>
 <button id="open">Track a flight</button>
@@ -68,30 +68,58 @@ function stats(items){
 // keep longitudes continuous across the date line
 const unwrap = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
 const ago = s => s == null ? null : s < 90 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
-// Top-down shapes, nose up, one per family of aircraft: size, left-side outline, engines on one side
-const SHAPES = {
-  narrow: [46, '50,4 46,8 45,18 45,38 8,60 8,67 45,56 45,76 32,86 32,91 50,86', [[29,39,7,14]]],
-  wide:   [56, '50,3 45,7 43,18 43,36 3,63 3,69 43,57 43,76 28,87 28,93 50,87', [[23,39,9,16]]],
-  quad:   [60, '50,3 45,7 43,18 43,34 2,66 2,72 43,56 43,76 27,88 27,94 50,88', [[27,36,7,14],[12,47,7,14]]],
-  rear:   [40, '50,3 47,7 46,18 46,45 12,64 12,69 46,61 46,82 30,91 30,95 50,92', [[37,66,7,16]]],
-  prop:   [40, '50,6 46,10 45,18 45,38 5,40 5,49 45,52 45,76 31,82 31,89 50,87', [[24,29,7,18]]],
+// Top-down shapes drawn from each model's approximate size in metres:
+// [length, wingspan, fuselage width, engine width, engine distance from centre, layout]
+const PLANES = {
+  BCS1:[35,35.1,3.7,2.4,6,'twin'],    BCS3:[38.7,35.1,3.7,2.4,6,'twin'],
+  A319:[33.8,35.8,4,2.3,5.8,'twin'],  A320:[37.6,35.8,4,2.3,5.8,'twin'], A20N:[37.6,35.8,4,2.6,5.8,'twin'],
+  A321:[44.5,35.8,4,2.3,5.8,'twin'],  A21N:[44.5,35.8,4,2.6,5.8,'twin'],
+  B737:[33.6,35.8,3.8,2.1,4.9,'twin'], B738:[39.5,35.8,3.8,2.1,4.9,'twin'], B38M:[39.5,35.9,3.8,2.4,4.9,'twin'],
+  E170:[29.9,26,3,1.8,4.3,'twin'],    E75L:[31.7,28.7,3,1.8,4.3,'twin'],  E190:[36.2,28.7,3,2,4.5,'twin'],
+  A332:[58.8,60.3,5.6,3.1,9.4,'twin'], A333:[63.7,60.3,5.6,3.1,9.4,'twin'], A359:[66.8,64.8,6,3.7,10.5,'raked'],
+  B763:[54.9,47.6,5,2.9,7.9,'twin'],  B788:[56.7,60.1,5.8,3.5,9.8,'raked'], B789:[62.8,60.1,5.8,3.5,9.8,'raked'],
+  B772:[63.7,60.9,6.2,3.9,9.6,'twin'], B77L:[63.7,64.8,6.2,4.1,9.6,'raked'], B77W:[73.9,64.8,6.2,4.1,9.6,'raked'],
+  B744:[70.7,64.4,6.5,2.8,11.7,'quad'], B748:[76.3,68.4,6.5,3.3,11.7,'quad'], A388:[72.7,79.8,7.1,3.7,14.5,'quad'],
+  CRJ2:[26.8,21.2,2.7,1.5,2.5,'rear'], CRJ7:[32.3,23.2,2.7,1.6,2.5,'rear'], CRJ9:[36.2,24.9,2.7,1.6,2.5,'rear'],
+  DH8D:[32.8,28.4,2.7,1.5,4.5,'prop'], AT76:[27.2,27,2.7,1.5,4.1,'prop'],
 };
-function shapeFor(type){
-  if (/^(B74|A34|A38)/.test(type)) return 'quad';
-  if (/^(A30|A31[0]|A33|A35|B76|B77|B78|MD11)/.test(type)) return 'wide';
-  if (/^(CRJ|E135|E145|GL|CL[36]|C56|C68|F2TH|FA)/.test(type)) return 'rear';
-  if (/^(DH8|AT4|AT7|SF34|B190|PC12|C208|DHC)/.test(type)) return 'prop';
-  return 'narrow';   // A220, A320 family, 737, E-jets, and anything not yet known
+// a type not in the list gets the closest family; nothing known yet gets an A320
+const LIKE = [[/^B74/,'B744'],[/^A38/,'A388'],[/^A34/,'A333'],[/^A33/,'A333'],[/^A35/,'A359'],[/^B77/,'B77W'],
+  [/^B78/,'B789'],[/^B76/,'B763'],[/^B3/,'B38M'],[/^B7[0-5]/,'B738'],[/^E/,'E75L'],[/^CRJ/,'CRJ9'],
+  [/^(GL|CL|C[0-9]|F[0-9A])/,'CRJ2'],[/^(DH|AT|SF|B19|PC)/,'DH8D']];
+function planeSvg(type){
+  const like = LIKE.find(([re]) => re.test(type));
+  const [L_, S, w, ew, ex, kind] = PLANES[type] || PLANES[like ? like[1] : 'A320'];
+  const r = w / 2, h = S / 2, prop = kind === 'prop', rear = kind === 'rear', tee = prop || rear;
+  const root = L_ * (prop ? 0.38 : rear ? 0.45 : 0.33);   // where the wing meets the body
+  const chord = L_ * (prop ? 0.09 : 0.2), tip = Math.max(1.3, chord * (prop ? 0.65 : 0.22));
+  const sweep = prop ? 0.5 : h * (rear ? 0.5 : 0.62);
+  const both = d => `<path d="${d}"/><path d="${d}" transform="scale(-1 1)"/>`;
+  // wing: straight leading edge, kinked trailing edge, then a winglet or a raked tip
+  const kink = h * 0.33, end = root + sweep;
+  let wing = `M0 ${root}L${r} ${root}L${h} ${end}`;
+  if (kind === 'raked') wing = `M0 ${root}L${r} ${root}L${h*0.86} ${root+sweep*0.86}Q${h*0.97} ${end} ${h} ${end+tip*2.2}`;
+  wing += prop ? `L${h} ${end+tip}L${r} ${root+chord}L0 ${root+chord}Z`
+    : `L${h} ${kind === 'raked' ? end+tip*2.3 : end+tip}L${kink} ${root+chord*0.95+sweep*0.1}L${r} ${root+chord}L0 ${root+chord}Z`;
+  const th = S * (tee ? 0.16 : 0.19), ty = L_ * (tee ? 0.9 : 0.83), tc = L_ * 0.1;
+  const tail = `M0 ${ty}L${th} ${ty+tc*(prop ? 0.2 : 0.8)}L${th} ${ty+tc*(prop ? 0.75 : 1.1)}L0 ${ty+tc*0.75}Z`;
+  const pod = (x, y, len, wide) => both(`M${x-wide/2} ${y+wide*0.3}Q${x-wide/2} ${y} ${x} ${y}Q${x+wide/2} ${y} ${x+wide/2} ${y+wide*0.3}L${x+wide*0.36} ${y+len}L${x-wide*0.36} ${y+len}Z`);
+  const lead = x => root + sweep * (x - r) / (h - r);     // leading edge at x
+  let engines = '';
+  if (rear) engines = pod(r + ew*0.65, L_*0.68, L_*0.14, ew);
+  else if (prop) engines = pod(ex, root - L_*0.14, L_*0.24, ew) +
+    both(`M${ex-2} ${root-L_*0.14}h4v0.8h-4Z`);
+  else for (const x of kind === 'quad' ? [ex, ex*1.8] : [ex]) engines += pod(x, lead(x) - ew*1.2, ew*2.1, ew);
+  const body = `M0 0C${r*0.8} ${w*0.15} ${r} ${w*0.8} ${r} ${w*1.6}L${r} ${L_*0.72}L${r*0.2} ${L_}L${-r*0.2} ${L_}L${-r} ${L_*0.72}L${-r} ${w*1.6}C${-r} ${w*0.8} ${-r*0.8} ${w*0.15} 0 0Z`;
+  const box = Math.max(L_, S) + 4, size = Math.round(24 + Math.max(L_, S) * 0.5);
+  const svg = `<svg width="${size}" height="${size}" viewBox="${-box/2} ${(L_-box)/2} ${box} ${box}" style="stroke-width:${box*0.025}">` +
+    `${engines}${both(wing)}${both(tail)}<path d="${body}"/></svg>`;
+  return {size, svg};
 }
 function planeIcon(type, heading){
-  const [size, side, engines] = SHAPES[shapeFor(type || '')];
-  const left = side.split(' ');
-  const right = left.slice(1, -1).reverse().map(p => { const [x, y] = p.split(','); return `${100 - x},${y}`; });
-  const parts = engines.map(([x,y,w,h]) => [x, 100 - x - w].map(at =>
-    `<rect x="${at}" y="${y}" width="${w}" height="${h}" rx="3"/>`).join('')).join('') +
-    `<polygon points="${[...left, ...right].join(' ')}"/>`;
+  const {size, svg} = planeSvg(type || '');
   return L.divIcon({className:'', iconSize:[size,size], iconAnchor:[size/2,size/2],
-    html:`<div class="plane" style="transform:rotate(${heading}deg)"><svg width="${size}" height="${size}" viewBox="0 0 100 100">${parts}</svg></div>`});
+    html:`<div class="plane" style="transform:rotate(${heading}deg)">${svg}</div>`});
 }
 function startGlide(marker, f, lon){
   if (f.source === 'live' && f.speed_kt > 150 && f.track != null)
