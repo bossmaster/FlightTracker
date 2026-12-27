@@ -17,7 +17,6 @@
   <Config Name="Show layover city" Target="SHOW_LAYOVER" Default="off" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">off</Config>
   <Config Name="Show hotel name" Target="SHOW_HOTEL" Default="off" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">off</Config>
   <Config Name="Zoom in on hotel" Target="SHOW_HOTEL_ZOOM" Default="off" Description="on or off. Sends the hotel address to OpenStreetMap to find it" Type="Variable" Display="always" Required="false" Mask="false">off</Config>
-  <Config Name="Show hotel times" Target="SHOW_HOTEL_TIMES" Default="off" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">off</Config>
   <Config Name="Show trip times" Target="SHOW_TRIP_TIMES" Default="off" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">off</Config>
   <Config Name="Flightradar24 token" Target="FR24_TOKEN" Default="" Description="Optional paid feed" Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="FlightAware key" Target="FLIGHTAWARE_KEY" Default="" Description="Optional paid feed" Type="Variable" Display="always" Required="false" Mask="true"/>

@@ -77,9 +77,7 @@ function draw(s){
       s.mode === 'away' ? `${s.name} is away` : `${s.name} is in ${s.place.city}`);
     set('sub', nextText);
     const stay = s.stay || {}, trip = s.trip;
-    stats([['Hotel', stay.hotel], ['At hotel from', stay.arrive && time(stay.arrive)],
-      ['Hotel pickup', stay.pickup && time(stay.pickup)],
-      ['Next trip starts', trip && s.mode === 'home' ? time(trip.start) : null],
+    stats([['Hotel', stay.hotel], ['Next trip starts', trip && s.mode === 'home' ? time(trip.start) : null],
       [s.mode === 'home' ? 'Home again' : 'Trip ends', trip && time(trip.end)]]);
     if (map && !s.place) { map.setView([48,-95],3); shown = ''; }
     if (map && stay.lat != null) {   // zoomed in on the hotel

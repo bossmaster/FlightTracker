@@ -21,7 +21,6 @@ def setting(name, default):
 # What is shown besides the flights themselves
 SHOW_LAYOVER = setting("SHOW_LAYOVER", False)          # the city between flights
 SHOW_HOTEL = setting("SHOW_HOTEL", False)             # the hotel's name
-SHOW_HOTEL_TIMES = setting("SHOW_HOTEL_TIMES", False)  # hotel arrival and pickup
 SHOW_TRIP_TIMES = setting("SHOW_TRIP_TIMES", False)    # when the whole trip starts and ends
 SHOW_HOTEL_ZOOM = setting("SHOW_HOTEL_ZOOM", False)   # zoom the map in on the hotel
 GEOCODER = "https://nominatim.openstreetmap.org/search"
@@ -85,15 +84,13 @@ def parse_stays(ics, legs):
     events = list(timed_events(ics))
     addresses = {(str(ev.get("summary", "")), ev.decoded("dtstart")): str(ev.get("location", "")).strip()
                  for ev in Calendar.from_ical(ics).walk("VEVENT") if "dtstart" in ev}
-    pickups = [start for title, start, _ in events if title.strip().lower() == "pickup"]
     stays = []
     for title, start, end in events:
         m = HOTEL.match(title)
         before = [l for l in legs if timedelta(0) <= start - l["arr"] <= timedelta(hours=4)]
         if m and before and not PAIRING.match(title):
             stays.append({"hotel": m.group(1), "city": before[-1]["dest"], "start": start, "end": end,
-                          "address": addresses.get((title, start), ""),
-                          "pickup": next((p for p in pickups if start <= p <= end), None)})
+                          "address": addresses.get((title, start), "")})
     return sorted(stays, key=lambda s: s["start"])
 
 def parse_trips(ics):
@@ -467,7 +464,6 @@ def status():
             info = {}
             if SHOW_HOTEL:
                 info["hotel"] = stay["hotel"]
-            if SHOW_HOTEL_TIMES:
                 info.update(arrive=stay["start"].isoformat(),
                             pickup=stay["pickup"] and stay["pickup"].isoformat())
             spot = state["spots"].get((stay["hotel"], stay["address"]), {}).get("at")

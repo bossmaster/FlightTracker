@@ -29,8 +29,8 @@ DTEND:20300105T161000Z
 END:VEVENT
 END:VCALENDAR
 """
-assert not (app.SHOW_LAYOVER or app.SHOW_HOTEL or app.SHOW_HOTEL_ZOOM or app.SHOW_HOTEL_TIMES or app.SHOW_TRIP_TIMES)
-app.SHOW_LAYOVER = app.SHOW_HOTEL_TIMES = app.SHOW_TRIP_TIMES = True
+assert not (app.SHOW_LAYOVER or app.SHOW_HOTEL or app.SHOW_HOTEL_ZOOM or app.SHOW_TRIP_TIMES)
+app.SHOW_LAYOVER = app.SHOW_TRIP_TIMES = True
 app.state["legs"] = app.parse_legs(ICS)
 assert [l["num"] for l in app.state["legs"]] == ["200", "3", "4"]
 def at(s):
@@ -123,7 +123,6 @@ assert app.status()["mode"] != "manual"   # expires
 def ev(title, start, end):
     return f"BEGIN:VEVENT\nUID:{title}{start}\nSUMMARY:{title}\nDTSTART:{start}\nDTEND:{end}\nLOCATION:1 Secret Road\nEND:VEVENT\n".encode()
 extra = (ev("Example Hotel (24:45)", "20300106T074500Z", "20300107T083000Z")
-         + ev("Pickup", "20300107T081500Z", "20300107T081500Z")
          + ev("T1234 (Layovers: NRT)", "20300105T164000Z", "20300107T221500Z"))
 full = ICS.replace(b"END:VCALENDAR", extra + b"END:VCALENDAR")
 app.state.update(manual=None, live={}, routes={})
@@ -132,7 +131,7 @@ app.refresh_calendar()
 app.FAKE_NOW = "2030-01-06T12:00:00Z"
 r = app.status()
 assert r["mode"] == "layover" and r["place"]["code"] == "NRT"
-assert r["stay"] == {"arrive": "2030-01-06T07:45:00+00:00", "pickup": "2030-01-07T08:15:00+00:00"}
+assert r["stay"] is None
 assert r["trip"]["end"] == "2030-01-07T22:15:00+00:00"
 assert "Example Hotel" not in json.dumps(r) and "Secret Road" not in json.dumps(r)
 asked = []
@@ -154,7 +153,7 @@ assert "lat" not in app.status()["stay"]                       # wrong part of t
 app.SHOW_HOTEL_ZOOM = False
 app.SHOW_HOTEL = True
 assert app.status()["stay"]["hotel"] == "Example Hotel" and "Secret Road" not in json.dumps(app.status())
-app.SHOW_HOTEL_TIMES = app.SHOW_TRIP_TIMES = False
+app.SHOW_TRIP_TIMES = False
 r = app.status()
 assert r["stay"] == {"hotel": "Example Hotel"} and r["trip"] is None
 app.SHOW_LAYOVER = False
