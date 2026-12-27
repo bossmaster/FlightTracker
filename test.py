@@ -145,7 +145,8 @@ assert not asked and "lat" not in (app.status()["stay"] or {})       # off: noth
 app.SHOW_HOTEL_ZOOM = True
 app.locate_hotel(); app.locate_hotel()
 assert len(asked) == 1 and "Secret+Road" in asked[0]           # looked up once
-assert app.status()["stay"]["lat"] == 35.77
+assert app.status()["stay"]["lat"] == 35.77 and app.status()["stay"]["radius_km"] == 15
+assert [app.zoom_km(v) for v in ("2", "", "far", "9999")] == [2, 15, 15, 200]
 app.state["spots"].clear()
 app.fetch = lambda url, headers=None: b'[{"lat": "48.8", "lon": "2.3"}]'
 app.locate_hotel()

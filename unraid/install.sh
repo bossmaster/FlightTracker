@@ -7,6 +7,7 @@ OUT="$DIR/my-flight-tracker.xml"
 [ -d "$DIR" ] || { echo "Run this in the Unraid terminal."; exit 1; }
 docker pull ghcr.io/bossmaster/flighttracker:latest
 if [ -e "$OUT" ]; then
+  php unraid/merge.php unraid/flight-tracker.xml "$OUT"
   echo "Your settings were kept. In the Docker tab: Edit flight-tracker, set Repository to ghcr.io/bossmaster/flighttracker:latest, then Apply."
 else
   IP=$(ip route get 1.1.1.1 | awk '{for(i=1;i<NF;i++) if($i=="src") print $(i+1)}')

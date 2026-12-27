@@ -10,7 +10,7 @@ import app
 CONFIG = os.environ.get("CONFIG_FILE", "/var/lib/flight-tracker/settings.json")
 HOTSPOT = "FlightTracker-Setup"
 HOTSPOT_IP = "10.42.0.1"          # NetworkManager's address for a shared connection
-FIELDS = ("ICS_URL", "DISPLAY_NAME", "HOME_AIRPORT", "FLIGHTAWARE_KEY", "FR24_TOKEN")
+FIELDS = ("ICS_URL", "DISPLAY_NAME", "HOME_AIRPORT", "FLIGHTAWARE_KEY", "FR24_TOKEN", "HOTEL_ZOOM_KM")
 TOGGLES = (("SHOW_LAYOVER", "Show the city between flights", False),
            ("SHOW_HOTEL", "Show the hotel name", False),
            ("SHOW_HOTEL_ZOOM", "Zoom the map in on the hotel", False),
@@ -37,6 +37,7 @@ def apply(cfg):
     app.HOME = cfg.get("HOME_AIRPORT") or "YYZ"
     app.FA_KEY = cfg.get("FLIGHTAWARE_KEY", "")
     app.FR24_TOKEN = cfg.get("FR24_TOKEN", "")
+    app.HOTEL_ZOOM_KM = app.zoom_km(cfg.get("HOTEL_ZOOM_KM"))
     for name, _, default in TOGGLES:
         setattr(app, name, cfg.get(name, "on" if default else "off") == "on")
     with app.lock:
@@ -164,7 +165,8 @@ def setup_page(message=""):
     for name, label, default in TOGGLES:
         ticked = "checked" if cfg.get(name, "on" if default else "off") == "on" else ""
         parts.append(f'<label class="tick"><input type="checkbox" name="{name}" {ticked}> {label}</label>')
-    parts.append('<button>Save</button></form>')
+    parts.append('<label>Hotel zoom distance in km<input name="HOTEL_ZOOM_KM" inputmode="decimal" '
+                 f'value="{esc(cfg.get("HOTEL_ZOOM_KM", "15"))}"></label><button>Save</button></form>')
     return PAGE.format(head="", body="".join(parts))
 
 def submit(form):

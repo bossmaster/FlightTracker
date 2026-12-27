@@ -23,6 +23,14 @@ SHOW_LAYOVER = setting("SHOW_LAYOVER", False)          # the city between flight
 SHOW_HOTEL = setting("SHOW_HOTEL", False)             # the hotel's name
 SHOW_TRIP_TIMES = setting("SHOW_TRIP_TIMES", False)    # when the whole trip starts and ends
 SHOW_HOTEL_ZOOM = setting("SHOW_HOTEL_ZOOM", False)   # zoom the map in on the hotel
+def zoom_km(value):
+    """How far around the hotel the zoomed map reaches, in km."""
+    try:
+        return min(200.0, max(0.3, float(value)))
+    except (TypeError, ValueError):
+        return 15.0
+
+HOTEL_ZOOM_KM = zoom_km(os.environ.get("HOTEL_ZOOM_KM"))
 GEOCODER = "https://nominatim.openstreetmap.org/search"
 # Optional paid feeds. Each user supplies their own key; blank means unused.
 FR24_TOKEN = os.environ.get("FR24_TOKEN", "").strip()
@@ -466,7 +474,7 @@ def status():
                 info["hotel"] = stay["hotel"]
             spot = state["spots"].get((stay["hotel"], stay["address"]), {}).get("at")
             if SHOW_HOTEL_ZOOM and spot:
-                info.update(lat=spot[0], lon=spot[1])
+                info.update(lat=spot[0], lon=spot[1], radius_km=HOTEL_ZOOM_KM)
             out["stay"] = info or None
         return out
 

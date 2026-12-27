@@ -34,13 +34,15 @@ callsigns; for a different airline, also change `callsigns()` in `app.py`.
 ## Layovers and trips
 | Setting | Shows | Default |
 |---|---|---|
-| `SHOW_LAYOVER` | The city between flights | off |
-| `SHOW_HOTEL` | The hotel's name | off |
-| `SHOW_HOTEL_ZOOM` | The map zoomed in to about 15 km around the hotel | off |
-| `SHOW_TRIP_TIMES` | When the trip starts and ends | off |
+| `SHOW_LAYOVER` | The city between flights | false |
+| `SHOW_HOTEL` | The hotel's name | false |
+| `SHOW_HOTEL_ZOOM` | The map zoomed in to about 15 km around the hotel | false |
+| `SHOW_TRIP_TIMES` | When the trip starts and ends | false |
 
-Everything here is off until you turn it on. Set each to `on` or `off`, then restart. The Pi gadget has tick boxes on its setup page. On an
-Unraid install made before these existed, edit the container and add a Variable with the name above.
+Everything here is off until you turn it on. Set each to `true` or `false`, then restart. `HOTEL_ZOOM_KM` (default 15) sets how far
+around the hotel the zoomed map reaches. The Pi gadget has tick boxes on its setup page. On an
+Unraid install made before these existed, run the install line under **Unraid** again: it adds
+the missing fields to your template and keeps your values. Then edit the container and press Apply.
 Hotels are read from events titled like `Some Hotel (24:45)`, and trips from titles like `T1234`.
 Hotel zoom sends the hotel's address (and, if that isn't found, its name and city) to
 OpenStreetMap's [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) service,
