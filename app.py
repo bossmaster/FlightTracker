@@ -346,6 +346,8 @@ def save(leg, fix):
     with lock:
         old = state["live"].get(key(leg))
         if fix and (not old or fix["at"] > old["at"]):
+            if old and not fix.get("type"):
+                fix["type"] = old.get("type")   # paid feeds don't say what aircraft it is
             state["live"][key(leg)] = fix
 
 def track_leg(leg):
@@ -466,6 +468,7 @@ def manual_status(manual, t):
          "lat": fix and fix["lat"], "lon": fix and fix["lon"], "progress": None, "minutes_left": None,
          "route": None, "phase": "not heard" if not fix else "on the ground" if fix["ground"] else "in the air",
          "age_s": round((t - fix["at"]).total_seconds()) if fix else None,
+         "type": fix.get("type") if fix else None,
          **{k: fix[k] if live else None for k in ("alt_ft", "speed_kt", "track")}}
     if a and b:
         A, B = (a["lat"], a["lon"]), (b["lat"], b["lon"])
@@ -575,6 +578,7 @@ def status():
         "progress": progress(path, pos),
         "minutes_left": max(0, round((eta - t).total_seconds() / 60)),
         "age_s": round((t - live["at"]).total_seconds()) if live and source == "live" else None,
+        "type": (live or {}).get("type"),   # ICAO type code, kept through signal gaps
         **{k: (live or {}).get(k) if source == "live" else None for k in ("alt_ft", "speed_kt", "track")},
         "route": [list(p) for p in path], "route_source": "filed" if filed else "direct",
     })
