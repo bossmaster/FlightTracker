@@ -50,6 +50,9 @@ and shows everyone viewing the map where the hotel is, even with the name off. I
 layover city on.
 With the layover city off, the next-flight line still shows where that flight goes.
 
+To preview a layover, set `FAKE_NOW` to a date such as `2027-01-06T15:00:00Z`. Everyone sees
+the preview until you clear it.
+
 ## What you need
 - Your schedule syncing to a Google Calendar
 - Any always-on computer with Docker: Raspberry Pi, Unraid, NAS, mini PC

@@ -161,4 +161,8 @@ app.SHOW_LAYOVER = False
 r = app.status()
 assert r["mode"] == "away" and r["place"] is None and "stay" not in r
 assert app.tiny()["m"] == "away" and app.tiny()["at"] is None
+app.FAKE_NOW = "2030-01-05"
+assert app.now().tzinfo
+app.FAKE_NOW = "tomorrow"
+assert app.now().year < 2030
 print("all passed")

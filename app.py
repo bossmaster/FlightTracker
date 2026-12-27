@@ -11,7 +11,7 @@ ADSB_BASE = os.environ.get("ADSB_BASE", "https://api.adsb.lol/v2").rstrip("/")
 HOME = (os.environ.get("HOME_AIRPORT") or "YYZ").strip().upper()
 NAME = os.environ.get("DISPLAY_NAME") or "Your pilot"
 PORT = int(os.environ.get("PORT", "8099"))
-FAKE_NOW = os.environ.get("FAKE_NOW")          # testing only, e.g. 2027-01-05T22:00:00Z
+FAKE_NOW = os.environ.get("FAKE_NOW")          # preview a date, e.g. 2027-01-05T22:00:00Z
 AIRPORTS = airportsdata.load("IATA")
 def setting(name, default):
     """An on/off setting. Blank or unrecognised values keep the default."""
@@ -50,7 +50,11 @@ lock = threading.Lock()
 
 def now():
     if FAKE_NOW:
-        return datetime.fromisoformat(FAKE_NOW.replace("Z", "+00:00"))
+        try:
+            t = datetime.fromisoformat(FAKE_NOW.strip().replace("Z", "+00:00"))
+            return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass                                # a mistyped preview date is ignored
     return datetime.now(timezone.utc)
 
 def fetch(url, headers=None):
