@@ -31,6 +31,19 @@ If yours look different, change `LEG` in `app.py`, and leave names and personal
 details out of any bug report. Scheduled flights are looked up under one airline's
 callsigns; for a different airline, also change `callsigns()` in `app.py`.
 
+## Layovers and trips
+| Setting | Shows | Default |
+|---|---|---|
+| `SHOW_LAYOVER` | The city between flights | on |
+| `SHOW_HOTEL` | The hotel's name | **off** |
+| `SHOW_HOTEL_TIMES` | Hotel arrival and pickup times | on |
+| `SHOW_TRIP_TIMES` | When the trip starts and ends | on |
+
+Set each to `on` or `off`, then restart. The Pi gadget has tick boxes on its setup page. On an
+Unraid install made before these existed, edit the container and add a Variable with the name above.
+Hotels are read from events titled like `Some Hotel (24:45)`, and trips from titles like `T1234`.
+With the layover city off, the next-flight line still shows where that flight goes.
+
 ## What you need
 - Your schedule syncing to a Google Calendar
 - Any always-on computer with Docker: Raspberry Pi, Unraid, NAS, mini PC
@@ -96,7 +109,7 @@ A key does not guarantee ocean coverage. That depends on the plan's data sources
 - Never commit `.env` or post your iCal address. Anyone who has it can read your whole calendar.
 - The app has no login. Do not port-forward it. Use a VPN, or a tunnel with an email
   login in front (for example Cloudflare Access).
-- Only flight numbers, airports and times are kept. Crew names and hotels are never served.
+- Crew names and hotel addresses are never served. The hotel name is served only if you turn it on.
 
 ## Limits
 - Coverage has gaps over oceans and the far north. The map shows an estimate and says so.

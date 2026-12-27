@@ -34,6 +34,9 @@ assert "Done" in post(code=cfg["SETUP_CODE"], DISPLAY_NAME="Dad")
 assert device.app.NAME == "Dad" and device.load()["ICS_URL"] == "https://example/c.ics"
 assert "example/c.ics" not in get("/setup")          # secrets are never shown again
 assert "Family" not in get("/api/status") and '"name": "Dad"' in get("/api/status")
+assert device.app.SHOW_HOTEL is False and device.app.SHOW_LAYOVER is True
+assert "Done" in post(code=cfg["SETUP_CODE"], toggles="1", SHOW_HOTEL="on")
+assert device.app.SHOW_HOTEL is True and device.app.SHOW_LAYOVER is False
 for _ in range(5):
     post(code="000000x")
 assert "Too many" in post(code=cfg["SETUP_CODE"])

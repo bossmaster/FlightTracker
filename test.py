@@ -117,4 +117,29 @@ assert app.paid["used"] == used          # cached, not billed again
 app.FA_KEY = ""
 app.FAKE_NOW = "2030-01-07T00:00:00Z"
 assert app.status()["mode"] != "manual"   # expires
+# hotels, trips and their on/off settings (all made up)
+def ev(title, start, end):
+    return f"BEGIN:VEVENT\nUID:{title}{start}\nSUMMARY:{title}\nDTSTART:{start}\nDTEND:{end}\nLOCATION:1 Secret Road\nEND:VEVENT\n".encode()
+extra = (ev("Example Hotel (24:45)", "20300106T074500Z", "20300107T083000Z")
+         + ev("Pickup", "20300107T081500Z", "20300107T081500Z")
+         + ev("T1234 (Layovers: NRT)", "20300105T164000Z", "20300107T221500Z"))
+full = ICS.replace(b"END:VCALENDAR", extra + b"END:VCALENDAR")
+app.state.update(manual=None, live={}, routes={})
+app.fetch = lambda url: full
+app.refresh_calendar()
+app.FAKE_NOW = "2030-01-06T12:00:00Z"
+r = app.status()
+assert r["mode"] == "layover" and r["place"]["code"] == "NRT"
+assert r["stay"] == {"arrive": "2030-01-06T07:45:00+00:00", "pickup": "2030-01-07T08:15:00+00:00"}
+assert r["trip"]["end"] == "2030-01-07T22:15:00+00:00"
+assert "Example Hotel" not in json.dumps(r) and "Secret Road" not in json.dumps(r)
+app.SHOW_HOTEL = True
+assert app.status()["stay"]["hotel"] == "Example Hotel" and "Secret Road" not in json.dumps(app.status())
+app.SHOW_HOTEL_TIMES = app.SHOW_TRIP_TIMES = False
+r = app.status()
+assert r["stay"] == {"hotel": "Example Hotel"} and r["trip"] is None
+app.SHOW_LAYOVER = False
+r = app.status()
+assert r["mode"] == "away" and r["place"] is None and "stay" not in r
+assert app.tiny()["m"] == "away" and app.tiny()["at"] is None
 print("all passed")

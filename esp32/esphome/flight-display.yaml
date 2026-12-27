@@ -139,6 +139,7 @@ display:
           return true;
         }
         if (mode == "home") it.print(64, 0, id(big), TextAlign::TOP_CENTER, "At home");
+        else if (mode == "away") it.print(64, 0, id(big), TextAlign::TOP_CENTER, "Away");
         else it.printf(64, 0, id(big), TextAlign::TOP_CENTER, "In %s", d["at"] | "");
         if (d["next"].isNull()) {
           it.print(64, 30, id(small), TextAlign::TOP_CENTER, "No flights coming up");

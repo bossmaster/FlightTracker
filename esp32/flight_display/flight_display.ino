@@ -91,7 +91,7 @@ void drawFlight() {
 void drawIdle() {
   String mode = data["m"] | "";
   screen.setFont(u8g2_font_10x20_tf);
-  centre(14, mode == "home" ? String("At home") : "In " + String(data["at"] | ""));
+  centre(14, mode == "home" ? String("At home") : mode == "away" ? String("Away") : "In " + String(data["at"] | ""));
   screen.setFont(u8g2_font_6x10_tf);
   if (data["next"].isNull()) { centre(42, "No flights coming up"); return; }
   centre(30, "Next: " + flightName(data["next"]["fl"]));

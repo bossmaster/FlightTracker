@@ -13,6 +13,16 @@ NAME = os.environ.get("DISPLAY_NAME") or "Your pilot"
 PORT = int(os.environ.get("PORT", "8099"))
 FAKE_NOW = os.environ.get("FAKE_NOW")          # testing only, e.g. 2027-01-05T22:00:00Z
 AIRPORTS = airportsdata.load("IATA")
+def setting(name, default):
+    """An on/off setting. Blank or unrecognised values keep the default."""
+    v = str(os.environ.get(name) or "").strip().lower()
+    return True if v in ("on", "true", "yes", "1") else False if v in ("off", "false", "no", "0") else default
+
+# What is shown besides the flights themselves
+SHOW_LAYOVER = setting("SHOW_LAYOVER", True)          # the city between flights
+SHOW_HOTEL = setting("SHOW_HOTEL", False)             # the hotel's name
+SHOW_HOTEL_TIMES = setting("SHOW_HOTEL_TIMES", True)  # hotel arrival and pickup
+SHOW_TRIP_TIMES = setting("SHOW_TRIP_TIMES", True)    # when the whole trip starts and ends
 # Optional paid feeds. Each user supplies their own key; blank means unused.
 FR24_TOKEN = os.environ.get("FR24_TOKEN", "").strip()
 FA_KEY = os.environ.get("FLIGHTAWARE_KEY", "").strip()
@@ -23,8 +33,10 @@ FRESH = 360                                                        # a fix this 
 paid = {"day": None, "used": 0, "last": 0.0, "fa_ids": {}}
 # Calendar titles: "YVR  3 NRT" (operating) or "YYC  AC200 YVR" (with prefix)
 LEG = re.compile(r"^\s*([A-Z]{3})\s+(?:AC)?(\d{1,4})\s+([A-Z]{3})\s*$")
+HOTEL = re.compile(r"^\s*(.+?)\s*\(\d{1,3}:\d{2}\)\s*$")   # "Some Hotel (24:45)"
+PAIRING = re.compile(r"^\s*T\d{3,5}\b")                        # "T1234 (Layovers: ...)"
 
-state = {"legs": [], "cal_ok": None, "live": {}, "routes": {}}
+state = {"legs": [], "stays": [], "trips": [], "cal_ok": None, "live": {}, "routes": {}}
 lock = threading.Lock()
 
 def now():
@@ -41,7 +53,7 @@ def fetch(url, headers=None):
         return f.read()
 
 def parse_legs(ics):
-    """Keep only flight number, airports and times. Crew names and hotels are dropped."""
+    """Keep only flight number, airports and times. Crew names are never read."""
     legs = {}
     for ev in Calendar.from_ical(ics).walk("VEVENT"):
         m = LEG.match(str(ev.get("summary", "")))
@@ -56,6 +68,31 @@ def parse_legs(ics):
         dep, arr = dep.astimezone(timezone.utc), arr.astimezone(timezone.utc)
         legs[(num, dep)] = {"num": num, "orig": orig, "dest": dest, "dep": dep, "arr": arr}
     return sorted(legs.values(), key=lambda l: l["dep"])
+
+def timed_events(ics):
+    for ev in Calendar.from_ical(ics).walk("VEVENT"):
+        if str(ev.get("status", "")) == "CANCELLED" or "dtstart" not in ev:
+            continue
+        start = ev.decoded("dtstart")
+        end = ev.decoded("dtend") if "dtend" in ev else start
+        if isinstance(start, datetime):
+            yield str(ev.get("summary", "")), start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+
+def parse_stays(ics, legs):
+    """Hotel stays that follow a flight. Only the name and times are kept, never the address."""
+    events = list(timed_events(ics))
+    pickups = [start for title, start, _ in events if title.strip().lower() == "pickup"]
+    stays = []
+    for title, start, end in events:
+        m = HOTEL.match(title)
+        before = [l for l in legs if timedelta(0) <= start - l["arr"] <= timedelta(hours=4)]
+        if m and before and not PAIRING.match(title):
+            stays.append({"hotel": m.group(1), "city": before[-1]["dest"], "start": start, "end": end,
+                          "pickup": next((p for p in pickups if start <= p <= end), None)})
+    return sorted(stays, key=lambda s: s["start"])
+
+def parse_trips(ics):
+    return sorted(((start, end) for title, start, end in timed_events(ics) if PAIRING.match(title)))
 
 CITY = {"YUL": "Montreal", "YYZ": "Toronto", "YVR": "Vancouver", "YYC": "Calgary", "NRT": "Tokyo"}
 
@@ -373,14 +410,30 @@ def status():
         return manual_status(manual, t)
     with lock:
         legs, live_all, cal_ok = state["legs"], dict(state["live"]), state["cal_ok"]
+        stays, trips = state["stays"], state["trips"]
         leg = current_leg(legs, t)
     out = {"name": NAME, "now": t.isoformat(), "calendar_updated": cal_ok, "flight": None}
     upcoming = [l for l in legs if l["dep"] > t and l is not leg]
     out["next"] = describe(upcoming[0]) if upcoming else None
+    when = leg["dep"] if leg else t
+    trip = next((x for x in trips if x[1] >= when), None)      # this trip, or the next one
+    out["trip"] = {"start": trip[0].isoformat(), "end": trip[1].isoformat()} if trip and SHOW_TRIP_TIMES else None
     if not leg:
+        margin = timedelta(minutes=30)
+        stay = next((s for s in stays if s["start"] - margin <= t <= s["end"] + margin), None)
         past = [l for l in legs if l["arr"] <= t]
-        where = past[-1]["dest"] if past and upcoming else HOME
-        out.update(mode="home" if where == HOME else "layover", place=point(where))
+        where = stay["city"] if stay else past[-1]["dest"] if past and upcoming else HOME
+        out.update(mode="home" if where == HOME and not stay else "layover", place=point(where))
+        if out["mode"] == "layover" and not SHOW_LAYOVER:
+            out.update(mode="away", place=None)
+        elif stay:
+            info = {}
+            if SHOW_HOTEL:
+                info["hotel"] = stay["hotel"]
+            if SHOW_HOTEL_TIMES:
+                info.update(arrive=stay["start"].isoformat(),
+                            pickup=stay["pickup"] and stay["pickup"].isoformat())
+            out["stay"] = info or None
         return out
 
     a, b = point(leg["orig"]), point(leg["dest"])
@@ -442,13 +495,15 @@ def tiny():
                 "gs": f["speed_kt"], "lat": round(f["lat"], 2), "lon": round(f["lon"], 2),
                 "ph": f["phase"], "src": f["source"]}
     n = s["next"]
-    return {"m": s["mode"], "at": s["place"]["code"],
+    return {"m": s["mode"], "at": s["place"] and s["place"]["code"],
             "next": n and {"fl": n["flight"], "d": n["to"]["code"], "dep": n["departs"]}}
 
 def refresh_calendar():
-    legs = parse_legs(fetch(ICS_URL))
+    ics = fetch(ICS_URL)
+    legs = parse_legs(ics)
+    stays, trips = parse_stays(ics, legs), parse_trips(ics)
     with lock:
-        state["legs"], state["cal_ok"] = legs, now().isoformat()
+        state.update(legs=legs, stays=stays, trips=trips, cal_ok=now().isoformat())
 
 def poll():
     last_cal = 0

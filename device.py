@@ -11,6 +11,10 @@ CONFIG = os.environ.get("CONFIG_FILE", "/var/lib/flight-tracker/settings.json")
 HOTSPOT = "FlightTracker-Setup"
 HOTSPOT_IP = "10.42.0.1"          # NetworkManager's address for a shared connection
 FIELDS = ("ICS_URL", "DISPLAY_NAME", "HOME_AIRPORT", "FLIGHTAWARE_KEY", "FR24_TOKEN")
+TOGGLES = (("SHOW_LAYOVER", "Show the city between flights", True),
+           ("SHOW_HOTEL", "Show the hotel name", False),
+           ("SHOW_HOTEL_TIMES", "Show hotel arrival and pickup times", True),
+           ("SHOW_TRIP_TIMES", "Show when the trip starts and ends", True))
 lock = threading.Lock()
 status = {"hotspot": False, "error": "", "fails": 0, "locked_until": 0, "used": 0}
 
@@ -33,8 +37,10 @@ def apply(cfg):
     app.HOME = cfg.get("HOME_AIRPORT") or "YYZ"
     app.FA_KEY = cfg.get("FLIGHTAWARE_KEY", "")
     app.FR24_TOKEN = cfg.get("FR24_TOKEN", "")
+    for name, _, default in TOGGLES:
+        setattr(app, name, cfg.get(name, "on" if default else "off") == "on")
     with app.lock:
-        app.state.update(legs=[], cal_ok=None, live={}, routes={})
+        app.state.update(stays=[], trips=[], legs=[], cal_ok=None, live={}, routes={})
 
 def nmcli(*args):
     r = subprocess.run(["nmcli", *args], capture_output=True, text=True, timeout=60)
@@ -109,6 +115,8 @@ def check(form):
     if new["HOME_AIRPORT"] and new["HOME_AIRPORT"] not in app.AIRPORTS:
         raise ValueError("Unknown home airport. Use the 3-letter code, like YYZ")
     cfg.update({k: v for k, v in new.items() if v})
+    if "toggles" in form:                 # an unticked box isn't sent at all
+        cfg.update({name: "on" if form.get(name) else "off" for name, _, _ in TOGGLES})
     if not cfg.get("ICS_URL"):
         raise ValueError("Paste your calendar address")
     return cfg
@@ -116,7 +124,7 @@ def check(form):
 PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Flight tracker setup</title>{head}<style>body{{font:18px system-ui;background:#0b1220;color:#eef2f7;max-width:32em;margin:auto;padding:1em}}
 input,select,button{{font:inherit;width:100%;box-sizing:border-box;padding:.5em;margin:.2em 0 1em;border-radius:6px}}
-b{{color:#ffd166}}a{{color:#8cc8ff}}</style>{body}"""
+.tick{{display:block;margin-bottom:.8em}}.tick input{{width:auto;margin:0 .4em 0 0}}b{{color:#ffd166}}a{{color:#8cc8ff}}</style>{body}"""
 
 def screen_page():
     """What the attached screen shows until setup is finished."""
@@ -152,7 +160,11 @@ def setup_page(message=""):
                  f'<label>Home airport<input name="HOME_AIRPORT" maxlength="3" value="{esc(cfg.get("HOME_AIRPORT", "YYZ"))}"></label>'
                  '<label>FlightAware key (optional)<input name="FLIGHTAWARE_KEY" type="password"></label>'
                  '<label>Flightradar24 token (optional)<input name="FR24_TOKEN" type="password"></label>'
-                 '<button>Save</button></form>')
+                 '<input type="hidden" name="toggles" value="1">')
+    for name, label, default in TOGGLES:
+        ticked = "checked" if cfg.get(name, "on" if default else "off") == "on" else ""
+        parts.append(f'<label class="tick"><input type="checkbox" name="{name}" {ticked}> {label}</label>')
+    parts.append('<button>Save</button></form>')
     return PAGE.format(head="", body="".join(parts))
 
 def submit(form):
