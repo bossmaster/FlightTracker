@@ -40,7 +40,7 @@ callsigns; for a different airline, also change `callsigns()` in `app.py`.
 | `SHOW_TRIP_TIMES` | When the trip starts and ends | false |
 | `SHOW_WEATHER` | Weather in the layover city (needs the city on) | false |
 | `SHOW_LOCAL_TIME` | The time in the layover city (needs the city on) | false |
-| `SHOW_HOME_COUNTDOWN` | Countdown to getting home: trip end plus `DRIVE_HOME_MINUTES` (default 0) | false |
+| `SHOW_HOME_COUNTDOWN` | Countdown to getting home: trip end plus `DRIVE_HOME_MINUTES` (2 hours = 120; default 0) | false |
 
 Everything here is off until you turn it on. Set each to `true` or `false`, then restart. `HOTEL_ZOOM_KM` (default 15) sets how far
 around the hotel the zoomed map reaches. The Pi gadget has tick boxes on its setup page. On an

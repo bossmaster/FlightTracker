@@ -171,7 +171,7 @@ def setup_page(message=""):
         parts.append(f'<label class="tick"><input type="checkbox" name="{name}" {ticked}> {label}</label>')
     parts.append('<label>Hotel zoom distance in km<input name="HOTEL_ZOOM_KM" inputmode="decimal" '
                  f'value="{esc(cfg.get("HOTEL_ZOOM_KM", "15"))}"></label>'
-                 '<label>Drive home after a trip, in minutes<input name="DRIVE_HOME_MINUTES" inputmode="numeric" '
+                 '<label>Drive home after a trip, in minutes (2 hours = 120 minutes)<input name="DRIVE_HOME_MINUTES" inputmode="numeric" '
                  f'value="{esc(cfg.get("DRIVE_HOME_MINUTES", "0"))}"></label><button>Save</button></form>')
     return PAGE.format(head="", body="".join(parts))
 

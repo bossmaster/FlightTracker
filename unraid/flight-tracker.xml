@@ -22,7 +22,7 @@
   <Config Name="Show layover weather" Target="SHOW_WEATHER" Default="false" Description="true or false. Needs the layover city on" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
   <Config Name="Show local time" Target="SHOW_LOCAL_TIME" Default="false" Description="true or false. Needs the layover city on" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
   <Config Name="Show countdown to home" Target="SHOW_HOME_COUNTDOWN" Default="false" Description="true or false. Counts to the end of the trip plus the drive home" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
-  <Config Name="Drive home (minutes)" Target="DRIVE_HOME_MINUTES" Default="0" Description="Added to the trip end for the countdown to home" Type="Variable" Display="always" Required="false" Mask="false">0</Config>
+  <Config Name="Drive home (minutes)" Target="DRIVE_HOME_MINUTES" Default="0" Description="In minutes: 2 hours = 120 minutes. Added to the trip end for the countdown to home" Type="Variable" Display="always" Required="false" Mask="false">0</Config>
   <Config Name="Preview date (fake now)" Target="FAKE_NOW" Default="" Description="Leave blank for live. To preview a date, e.g. 2027-01-06T15:00:00Z. Everyone sees the preview until you clear it" Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="Flightradar24 token" Target="FR24_TOKEN" Default="" Description="Optional paid feed" Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="FlightAware key" Target="FLIGHTAWARE_KEY" Default="" Description="Optional paid feed" Type="Variable" Display="always" Required="false" Mask="true"/>
