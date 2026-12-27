@@ -464,8 +464,6 @@ def status():
             info = {}
             if SHOW_HOTEL:
                 info["hotel"] = stay["hotel"]
-                info.update(arrive=stay["start"].isoformat(),
-                            pickup=stay["pickup"] and stay["pickup"].isoformat())
             spot = state["spots"].get((stay["hotel"], stay["address"]), {}).get("at")
             if SHOW_HOTEL_ZOOM and spot:
                 info.update(lat=spot[0], lon=spot[1])

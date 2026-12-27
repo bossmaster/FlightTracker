@@ -141,7 +141,7 @@ def places(url, headers=None):
 app.time.sleep = lambda s: None
 app.fetch = places
 app.locate_hotel()
-assert not asked and "lat" not in app.status()["stay"]       # off: nothing is sent
+assert not asked and "lat" not in (app.status()["stay"] or {})       # off: nothing is sent
 app.SHOW_HOTEL_ZOOM = True
 app.locate_hotel(); app.locate_hotel()
 assert len(asked) == 1 and "Secret+Road" in asked[0]           # looked up once
@@ -149,7 +149,7 @@ assert app.status()["stay"]["lat"] == 35.77
 app.state["spots"].clear()
 app.fetch = lambda url, headers=None: b'[{"lat": "48.8", "lon": "2.3"}]'
 app.locate_hotel()
-assert "lat" not in app.status()["stay"]                       # wrong part of the world
+assert "lat" not in (app.status()["stay"] or {})                       # wrong part of the world
 app.SHOW_HOTEL_ZOOM = False
 app.SHOW_HOTEL = True
 assert app.status()["stay"]["hotel"] == "Example Hotel" and "Secret Road" not in json.dumps(app.status())
