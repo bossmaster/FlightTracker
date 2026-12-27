@@ -23,6 +23,8 @@ SHOW_LAYOVER = setting("SHOW_LAYOVER", True)          # the city between flights
 SHOW_HOTEL = setting("SHOW_HOTEL", False)             # the hotel's name
 SHOW_HOTEL_TIMES = setting("SHOW_HOTEL_TIMES", True)  # hotel arrival and pickup
 SHOW_TRIP_TIMES = setting("SHOW_TRIP_TIMES", True)    # when the whole trip starts and ends
+SHOW_HOTEL_ZOOM = setting("SHOW_HOTEL_ZOOM", False)   # zoom the map in on the hotel
+GEOCODER = "https://nominatim.openstreetmap.org/search"
 # Optional paid feeds. Each user supplies their own key; blank means unused.
 FR24_TOKEN = os.environ.get("FR24_TOKEN", "").strip()
 FA_KEY = os.environ.get("FLIGHTAWARE_KEY", "").strip()
@@ -36,7 +38,7 @@ LEG = re.compile(r"^\s*([A-Z]{3})\s+(?:AC)?(\d{1,4})\s+([A-Z]{3})\s*$")
 HOTEL = re.compile(r"^\s*(.+?)\s*\(\d{1,3}:\d{2}\)\s*$")   # "Some Hotel (24:45)"
 PAIRING = re.compile(r"^\s*T\d{3,5}\b")                        # "T1234 (Layovers: ...)"
 
-state = {"legs": [], "stays": [], "trips": [], "cal_ok": None, "live": {}, "routes": {}}
+state = {"legs": [], "stays": [], "trips": [], "spots": {}, "cal_ok": None, "live": {}, "routes": {}}
 lock = threading.Lock()
 
 def now():
@@ -79,8 +81,10 @@ def timed_events(ics):
             yield str(ev.get("summary", "")), start.astimezone(timezone.utc), end.astimezone(timezone.utc)
 
 def parse_stays(ics, legs):
-    """Hotel stays that follow a flight. Only the name and times are kept, never the address."""
+    """Hotel stays that follow a flight. The address is only used to find the hotel on the map."""
     events = list(timed_events(ics))
+    addresses = {(str(ev.get("summary", "")), ev.decoded("dtstart")): str(ev.get("location", "")).strip()
+                 for ev in Calendar.from_ical(ics).walk("VEVENT") if "dtstart" in ev}
     pickups = [start for title, start, _ in events if title.strip().lower() == "pickup"]
     stays = []
     for title, start, end in events:
@@ -88,11 +92,45 @@ def parse_stays(ics, legs):
         before = [l for l in legs if timedelta(0) <= start - l["arr"] <= timedelta(hours=4)]
         if m and before and not PAIRING.match(title):
             stays.append({"hotel": m.group(1), "city": before[-1]["dest"], "start": start, "end": end,
+                          "address": addresses.get((title, start), ""),
                           "pickup": next((p for p in pickups if start <= p <= end), None)})
     return sorted(stays, key=lambda s: s["start"])
 
 def parse_trips(ics):
     return sorted(((start, end) for title, start, end in timed_events(ics) if PAIRING.match(title)))
+
+def current_stay(stays, t):
+    margin = timedelta(minutes=30)
+    return next((s for s in stays if s["start"] - margin <= t <= s["end"] + margin), None)
+
+def locate_hotel():
+    """With hotel zoom on, look up the current hotel once. This sends its address to OpenStreetMap."""
+    if not (SHOW_HOTEL_ZOOM and SHOW_LAYOVER):
+        return
+    with lock:
+        stay = current_stay(state["stays"], now())
+    if not stay:
+        return
+    cache_key = (stay["hotel"], stay["address"])
+    spot = state["spots"].setdefault(cache_key, {"at": None, "done": False, "next": 0.0})
+    if spot["done"] or time.time() < spot["next"]:
+        return
+    airport = AIRPORTS[stay["city"]]
+    try:
+        for query in filter(None, (stay["address"], f'{stay["hotel"]}, {airport["city"]}')):
+            url = f'{GEOCODER}?{urllib.parse.urlencode({"q": query, "format": "jsonv2", "limit": 1})}'
+            time.sleep(1.1)                     # their limit is one request a second
+            found = json.loads(fetch(url))
+            if found:
+                at = (float(found[0]["lat"]), float(found[0]["lon"]))
+                # a match far from the airport is the wrong place
+                if 6371 * span(at, (airport["lat"], airport["lon"])) < 100:
+                    spot["at"] = at
+                    break
+        spot["done"] = True
+    except Exception as e:
+        spot["next"] = time.time() + 900
+        print("hotel lookup error:", type(e).__name__, flush=True)
 
 CITY = {"YUL": "Montreal", "YYZ": "Toronto", "YVR": "Vancouver", "YYC": "Calgary", "NRT": "Tokyo"}
 
@@ -419,8 +457,7 @@ def status():
     trip = next((x for x in trips if x[1] >= when), None)      # this trip, or the next one
     out["trip"] = {"start": trip[0].isoformat(), "end": trip[1].isoformat()} if trip and SHOW_TRIP_TIMES else None
     if not leg:
-        margin = timedelta(minutes=30)
-        stay = next((s for s in stays if s["start"] - margin <= t <= s["end"] + margin), None)
+        stay = current_stay(stays, t)
         past = [l for l in legs if l["arr"] <= t]
         where = stay["city"] if stay else past[-1]["dest"] if past and upcoming else HOME
         out.update(mode="home" if where == HOME and not stay else "layover", place=point(where))
@@ -433,6 +470,9 @@ def status():
             if SHOW_HOTEL_TIMES:
                 info.update(arrive=stay["start"].isoformat(),
                             pickup=stay["pickup"] and stay["pickup"].isoformat())
+            spot = state["spots"].get((stay["hotel"], stay["address"]), {}).get("at")
+            if SHOW_HOTEL_ZOOM and spot:
+                info.update(lat=spot[0], lon=spot[1])
             out["stay"] = info or None
         return out
 
@@ -523,6 +563,7 @@ def poll():
                 track_leg(leg)
         except Exception as e:
             print("tracking error:", e, flush=True)
+        locate_hotel()
         track_manual()
         time.sleep(20)
 

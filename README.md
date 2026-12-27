@@ -36,12 +36,17 @@ callsigns; for a different airline, also change `callsigns()` in `app.py`.
 |---|---|---|
 | `SHOW_LAYOVER` | The city between flights | on |
 | `SHOW_HOTEL` | The hotel's name | **off** |
+| `SHOW_HOTEL_ZOOM` | The map zoomed in on the hotel | **off** |
 | `SHOW_HOTEL_TIMES` | Hotel arrival and pickup times | on |
 | `SHOW_TRIP_TIMES` | When the trip starts and ends | on |
 
 Set each to `on` or `off`, then restart. The Pi gadget has tick boxes on its setup page. On an
 Unraid install made before these existed, edit the container and add a Variable with the name above.
 Hotels are read from events titled like `Some Hotel (24:45)`, and trips from titles like `T1234`.
+Hotel zoom sends the hotel's address (and, if that isn't found, its name and city) to
+OpenStreetMap's [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) service,
+and shows everyone viewing the map where the hotel is, even with the name off. It needs the
+layover city on.
 With the layover city off, the next-flight line still shows where that flight goes.
 
 ## What you need
@@ -109,7 +114,7 @@ A key does not guarantee ocean coverage. That depends on the plan's data sources
 - Never commit `.env` or post your iCal address. Anyone who has it can read your whole calendar.
 - The app has no login. Do not port-forward it. Use a VPN, or a tunnel with an email
   login in front (for example Cloudflare Access).
-- Crew names and hotel addresses are never served. The hotel name is served only if you turn it on.
+- Crew names and hotel addresses are never served. The hotel's name and map position are served only if you turn them on.
 
 ## Limits
 - Coverage has gaps over oceans and the far north. The map shows an estimate and says so.

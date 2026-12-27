@@ -36,7 +36,7 @@ input{width:7em;text-transform:uppercase}
 <footer id="stats"></footer>
 <script>
 const map = window.L && L.map('map',{zoomControl:false,zoomAnimation:false}).setView([48,-95],3);
-if (map) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:12}).addTo(map);
+if (map) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:17}).addTo(map);
 const layer = map && L.layerGroup().addTo(map);
 let shown = '';
 let glide = null;   // the plane marker being moved between position reports
@@ -82,7 +82,11 @@ function draw(s){
       ['Next trip starts', trip && s.mode === 'home' ? time(trip.start) : null],
       [s.mode === 'home' ? 'Home again' : 'Trip ends', trip && time(trip.end)]]);
     if (map && !s.place) { map.setView([48,-95],3); shown = ''; }
-    if (map && s.place) { L.circleMarker([s.place.lat,s.place.lon],{radius:9,color:'#ffd166'}).addTo(layer);
+    if (map && stay.lat != null) {   // zoomed in on the hotel
+      const spot = [stay.lat, stay.lon], id = 'hotel' + spot;
+      L.circleMarker(spot,{radius:12,color:'#ffd166'}).addTo(layer);
+      if (shown !== id) map.setView(spot,15); shown = id;
+    } else if (map && s.place) { L.circleMarker([s.place.lat,s.place.lon],{radius:9,color:'#ffd166'}).addTo(layer);
       if (shown !== s.place.code) map.setView([s.place.lat,s.place.lon],5); shown = s.place.code; }
     return;
   }

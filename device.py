@@ -13,6 +13,7 @@ HOTSPOT_IP = "10.42.0.1"          # NetworkManager's address for a shared connec
 FIELDS = ("ICS_URL", "DISPLAY_NAME", "HOME_AIRPORT", "FLIGHTAWARE_KEY", "FR24_TOKEN")
 TOGGLES = (("SHOW_LAYOVER", "Show the city between flights", True),
            ("SHOW_HOTEL", "Show the hotel name", False),
+           ("SHOW_HOTEL_ZOOM", "Zoom the map in on the hotel", False),
            ("SHOW_HOTEL_TIMES", "Show hotel arrival and pickup times", True),
            ("SHOW_TRIP_TIMES", "Show when the trip starts and ends", True))
 lock = threading.Lock()
@@ -40,7 +41,7 @@ def apply(cfg):
     for name, _, default in TOGGLES:
         setattr(app, name, cfg.get(name, "on" if default else "off") == "on")
     with app.lock:
-        app.state.update(stays=[], trips=[], legs=[], cal_ok=None, live={}, routes={})
+        app.state.update(spots={}, stays=[], trips=[], legs=[], cal_ok=None, live={}, routes={})
 
 def nmcli(*args):
     r = subprocess.run(["nmcli", *args], capture_output=True, text=True, timeout=60)

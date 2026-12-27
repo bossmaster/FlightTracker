@@ -133,6 +133,23 @@ assert r["mode"] == "layover" and r["place"]["code"] == "NRT"
 assert r["stay"] == {"arrive": "2030-01-06T07:45:00+00:00", "pickup": "2030-01-07T08:15:00+00:00"}
 assert r["trip"]["end"] == "2030-01-07T22:15:00+00:00"
 assert "Example Hotel" not in json.dumps(r) and "Secret Road" not in json.dumps(r)
+asked = []
+def places(url, headers=None):
+    asked.append(url)
+    return b'[{"lat": "35.77", "lon": "140.38"}]'
+app.time.sleep = lambda s: None
+app.fetch = places
+app.locate_hotel()
+assert not asked and "lat" not in app.status()["stay"]       # off: nothing is sent
+app.SHOW_HOTEL_ZOOM = True
+app.locate_hotel(); app.locate_hotel()
+assert len(asked) == 1 and "Secret+Road" in asked[0]           # looked up once
+assert app.status()["stay"]["lat"] == 35.77
+app.state["spots"].clear()
+app.fetch = lambda url, headers=None: b'[{"lat": "48.8", "lon": "2.3"}]'
+app.locate_hotel()
+assert "lat" not in app.status()["stay"]                       # wrong part of the world
+app.SHOW_HOTEL_ZOOM = False
 app.SHOW_HOTEL = True
 assert app.status()["stay"]["hotel"] == "Example Hotel" and "Secret Road" not in json.dumps(app.status())
 app.SHOW_HOTEL_TIMES = app.SHOW_TRIP_TIMES = False
