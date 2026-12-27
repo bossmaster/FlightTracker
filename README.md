@@ -34,13 +34,13 @@ callsigns; for a different airline, also change `callsigns()` in `app.py`.
 ## Layovers and trips
 | Setting | Shows | Default |
 |---|---|---|
-| `SHOW_LAYOVER` | The city between flights | on |
-| `SHOW_HOTEL` | The hotel's name | **off** |
-| `SHOW_HOTEL_ZOOM` | The map zoomed in on the hotel | **off** |
-| `SHOW_HOTEL_TIMES` | Hotel arrival and pickup times | on |
-| `SHOW_TRIP_TIMES` | When the trip starts and ends | on |
+| `SHOW_LAYOVER` | The city between flights | off |
+| `SHOW_HOTEL` | The hotel's name | off |
+| `SHOW_HOTEL_ZOOM` | The map zoomed in on the hotel | off |
+| `SHOW_HOTEL_TIMES` | Hotel arrival and pickup times | off |
+| `SHOW_TRIP_TIMES` | When the trip starts and ends | off |
 
-Set each to `on` or `off`, then restart. The Pi gadget has tick boxes on its setup page. On an
+Everything here is off until you turn it on. Set each to `on` or `off`, then restart. The Pi gadget has tick boxes on its setup page. On an
 Unraid install made before these existed, edit the container and add a Variable with the name above.
 Hotels are read from events titled like `Some Hotel (24:45)`, and trips from titles like `T1234`.
 Hotel zoom sends the hotel's address (and, if that isn't found, its name and city) to

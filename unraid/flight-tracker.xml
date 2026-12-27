@@ -14,11 +14,11 @@
   <Config Name="Calendar iCal address" Target="ICS_URL" Default="" Description="Secret address in iCal format of your schedule calendar" Type="Variable" Display="always" Required="true" Mask="true"/>
   <Config Name="Display name" Target="DISPLAY_NAME" Default="Your pilot" Description="Name shown on screen" Type="Variable" Display="always" Required="false" Mask="false">Your pilot</Config>
   <Config Name="Home airport" Target="HOME_AIRPORT" Default="YYZ" Description="Base airport, 3-letter code" Type="Variable" Display="always" Required="false" Mask="false">YYZ</Config>
-  <Config Name="Show layover city" Target="SHOW_LAYOVER" Default="on" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">on</Config>
+  <Config Name="Show layover city" Target="SHOW_LAYOVER" Default="off" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">off</Config>
   <Config Name="Show hotel name" Target="SHOW_HOTEL" Default="off" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">off</Config>
   <Config Name="Zoom in on hotel" Target="SHOW_HOTEL_ZOOM" Default="off" Description="on or off. Sends the hotel address to OpenStreetMap to find it" Type="Variable" Display="always" Required="false" Mask="false">off</Config>
-  <Config Name="Show hotel times" Target="SHOW_HOTEL_TIMES" Default="on" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">on</Config>
-  <Config Name="Show trip times" Target="SHOW_TRIP_TIMES" Default="on" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">on</Config>
+  <Config Name="Show hotel times" Target="SHOW_HOTEL_TIMES" Default="off" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">off</Config>
+  <Config Name="Show trip times" Target="SHOW_TRIP_TIMES" Default="off" Description="on or off" Type="Variable" Display="always" Required="false" Mask="false">off</Config>
   <Config Name="Flightradar24 token" Target="FR24_TOKEN" Default="" Description="Optional paid feed" Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="FlightAware key" Target="FLIGHTAWARE_KEY" Default="" Description="Optional paid feed" Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="Paid feed order" Target="PAID_ORDER" Default="flightradar24,flightaware" Description="Which paid feed to try first" Type="Variable" Display="advanced" Required="false" Mask="false">flightradar24,flightaware</Config>

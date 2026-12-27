@@ -11,11 +11,11 @@ CONFIG = os.environ.get("CONFIG_FILE", "/var/lib/flight-tracker/settings.json")
 HOTSPOT = "FlightTracker-Setup"
 HOTSPOT_IP = "10.42.0.1"          # NetworkManager's address for a shared connection
 FIELDS = ("ICS_URL", "DISPLAY_NAME", "HOME_AIRPORT", "FLIGHTAWARE_KEY", "FR24_TOKEN")
-TOGGLES = (("SHOW_LAYOVER", "Show the city between flights", True),
+TOGGLES = (("SHOW_LAYOVER", "Show the city between flights", False),
            ("SHOW_HOTEL", "Show the hotel name", False),
            ("SHOW_HOTEL_ZOOM", "Zoom the map in on the hotel", False),
-           ("SHOW_HOTEL_TIMES", "Show hotel arrival and pickup times", True),
-           ("SHOW_TRIP_TIMES", "Show when the trip starts and ends", True))
+           ("SHOW_HOTEL_TIMES", "Show hotel arrival and pickup times", False),
+           ("SHOW_TRIP_TIMES", "Show when the trip starts and ends", False))
 lock = threading.Lock()
 status = {"hotspot": False, "error": "", "fails": 0, "locked_until": 0, "used": 0}
 

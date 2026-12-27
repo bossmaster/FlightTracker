@@ -29,6 +29,8 @@ DTEND:20300105T161000Z
 END:VEVENT
 END:VCALENDAR
 """
+assert not (app.SHOW_LAYOVER or app.SHOW_HOTEL or app.SHOW_HOTEL_ZOOM or app.SHOW_HOTEL_TIMES or app.SHOW_TRIP_TIMES)
+app.SHOW_LAYOVER = app.SHOW_HOTEL_TIMES = app.SHOW_TRIP_TIMES = True
 app.state["legs"] = app.parse_legs(ICS)
 assert [l["num"] for l in app.state["legs"]] == ["200", "3", "4"]
 def at(s):

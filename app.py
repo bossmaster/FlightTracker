@@ -19,10 +19,10 @@ def setting(name, default):
     return True if v in ("on", "true", "yes", "1") else False if v in ("off", "false", "no", "0") else default
 
 # What is shown besides the flights themselves
-SHOW_LAYOVER = setting("SHOW_LAYOVER", True)          # the city between flights
+SHOW_LAYOVER = setting("SHOW_LAYOVER", False)          # the city between flights
 SHOW_HOTEL = setting("SHOW_HOTEL", False)             # the hotel's name
-SHOW_HOTEL_TIMES = setting("SHOW_HOTEL_TIMES", True)  # hotel arrival and pickup
-SHOW_TRIP_TIMES = setting("SHOW_TRIP_TIMES", True)    # when the whole trip starts and ends
+SHOW_HOTEL_TIMES = setting("SHOW_HOTEL_TIMES", False)  # hotel arrival and pickup
+SHOW_TRIP_TIMES = setting("SHOW_TRIP_TIMES", False)    # when the whole trip starts and ends
 SHOW_HOTEL_ZOOM = setting("SHOW_HOTEL_ZOOM", False)   # zoom the map in on the hotel
 GEOCODER = "https://nominatim.openstreetmap.org/search"
 # Optional paid feeds. Each user supplies their own key; blank means unused.
