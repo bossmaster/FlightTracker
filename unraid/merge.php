@@ -3,7 +3,14 @@
 [, $new, $old] = $argv;
 $from = new DOMDocument();
 $to = new DOMDocument();
-if (!$from->load($new) || !$to->load($old)) exit("Could not read the template; nothing changed.\n");
+libxml_use_internal_errors(true);
+foreach ([[$from, $new], [$to, $old]] as [$doc, $file]) {
+    $text = @file_get_contents($file);
+    if ($text !== false && $text !== '' && $doc->loadXML($text)) continue;
+    $e = libxml_get_last_error();      // the problem and line number only, never your settings
+    $why = $text === false ? "can't open it" : ($e ? trim($e->message) . " (line $e->line)" : "it is empty");
+    exit("Could not read $file: $why. Nothing changed.\n");
+}
 $have = [];
 foreach ($to->getElementsByTagName('Config') as $c) $have[$c->getAttribute('Target')] = true;
 $added = [];
