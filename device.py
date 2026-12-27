@@ -14,7 +14,10 @@ FIELDS = ("ICS_URL", "DISPLAY_NAME", "HOME_AIRPORT", "FLIGHTAWARE_KEY", "FR24_TO
 TOGGLES = (("SHOW_LAYOVER", "Show the city between flights", False),
            ("SHOW_HOTEL", "Show the hotel name", False),
            ("SHOW_HOTEL_ZOOM", "Zoom the map in on the hotel", False),
-           ("SHOW_TRIP_TIMES", "Show when the trip starts and ends", False))
+           ("SHOW_TRIP_TIMES", "Show when the trip starts and ends", False),
+           ("SHOW_WEATHER", "Show the weather on layovers", False),
+           ("SHOW_LOCAL_TIME", "Show the local time on layovers", False),
+           ("SHOW_HOME_COUNTDOWN", "Show a countdown to getting home", False))
 lock = threading.Lock()
 status = {"hotspot": False, "error": "", "fails": 0, "locked_until": 0, "used": 0}
 
@@ -41,7 +44,7 @@ def apply(cfg):
     for name, _, default in TOGGLES:
         setattr(app, name, cfg.get(name, "on" if default else "off") == "on")
     with app.lock:
-        app.state.update(spots={}, stays=[], trips=[], legs=[], cal_ok=None, live={}, routes={})
+        app.state.update(weather={}, spots={}, stays=[], trips=[], legs=[], cal_ok=None, live={}, routes={})
 
 def nmcli(*args):
     r = subprocess.run(["nmcli", *args], capture_output=True, text=True, timeout=60)

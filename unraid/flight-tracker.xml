@@ -19,6 +19,9 @@
   <Config Name="Zoom in on hotel" Target="SHOW_HOTEL_ZOOM" Default="false" Description="true or false. Sends the hotel address to OpenStreetMap to find it" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
   <Config Name="Hotel zoom distance (km)" Target="HOTEL_ZOOM_KM" Default="15" Description="How far around the hotel the map shows" Type="Variable" Display="always" Required="false" Mask="false">15</Config>
   <Config Name="Show trip times" Target="SHOW_TRIP_TIMES" Default="false" Description="true or false" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="Show layover weather" Target="SHOW_WEATHER" Default="false" Description="true or false. Needs the layover city on" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="Show local time" Target="SHOW_LOCAL_TIME" Default="false" Description="true or false. Needs the layover city on" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="Show countdown to home" Target="SHOW_HOME_COUNTDOWN" Default="false" Description="true or false. Counts to 2 hours after the trip ends" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
   <Config Name="Preview date (fake now)" Target="FAKE_NOW" Default="" Description="Leave blank for live. To preview a date, e.g. 2027-01-06T15:00:00Z. Everyone sees the preview until you clear it" Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="Flightradar24 token" Target="FR24_TOKEN" Default="" Description="Optional paid feed" Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="FlightAware key" Target="FLIGHTAWARE_KEY" Default="" Description="Optional paid feed" Type="Variable" Display="always" Required="false" Mask="true"/>

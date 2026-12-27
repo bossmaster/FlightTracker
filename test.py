@@ -176,4 +176,25 @@ app.FAKE_NOW = "2030-01-05"
 assert app.now().tzinfo
 app.FAKE_NOW = "tomorrow"
 assert app.now().year < 2030
+# weather, local time and countdown
+app.SHOW_LAYOVER, app.SHOW_WEATHER, app.SHOW_LOCAL_TIME, app.SHOW_HOME_COUNTDOWN = True, False, False, False
+app.FAKE_NOW = "2030-01-06T12:00:00Z"
+r = app.status()
+assert r["mode"] == "layover" and r["home_in"] is None and "weather" not in r and "local_tz" not in r
+asked.clear()
+def sky(url, headers=None):
+    asked.append(url)
+    return b'{"current": {"temperature_2m": -3.4, "weather_code": 73}}'
+app.fetch = sky
+app.refresh_weather()
+assert not asked
+app.SHOW_WEATHER = app.SHOW_LOCAL_TIME = app.SHOW_HOME_COUNTDOWN = True
+app.refresh_weather(); app.refresh_weather()
+r = app.status()
+assert len(asked) == 1 and r["weather"] == {"temp_c": -3, "sky": "Snow"} and r["local_tz"] == "Asia/Tokyo"
+assert r["home_in"] == 36 * 60 + 15                          # trip ends 7th 22:15, plus 2 hours
+app.FAKE_NOW = "2030-01-07T23:00:00Z"
+assert app.status()["home_in"] == 75                          # landed, still driving
+app.FAKE_NOW = "2030-01-08T01:00:00Z"
+assert app.status()["home_in"] is None
 print("all passed")

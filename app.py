@@ -31,6 +31,11 @@ def zoom_km(value):
         return 15.0
 
 HOTEL_ZOOM_KM = zoom_km(os.environ.get("HOTEL_ZOOM_KM"))
+SHOW_WEATHER = setting("SHOW_WEATHER", False)                # weather in the layover city
+SHOW_LOCAL_TIME = setting("SHOW_LOCAL_TIME", False)          # the time there
+SHOW_HOME_COUNTDOWN = setting("SHOW_HOME_COUNTDOWN", False)  # time left until home
+HOME_AFTER_TRIP = timedelta(hours=2)                         # the drive home after the trip ends
+WEATHER = "https://api.open-meteo.com/v1/forecast"           # free for non-commercial use, no key
 GEOCODER = "https://nominatim.openstreetmap.org/search"
 # Optional paid feeds. Each user supplies their own key; blank means unused.
 FR24_TOKEN = os.environ.get("FR24_TOKEN", "").strip()
@@ -45,7 +50,7 @@ LEG = re.compile(r"^\s*([A-Z]{3})\s+(?:AC)?(\d{1,4})\s+([A-Z]{3})\s*$")
 HOTEL = re.compile(r"^\s*(.+?)\s*\(\d{1,3}:\d{2}\)\s*$")   # "Some Hotel (24:45)"
 PAIRING = re.compile(r"^\s*T\d{3,5}\b")                        # "T1234 (Layovers: ...)"
 
-state = {"legs": [], "stays": [], "trips": [], "spots": {}, "cal_ok": None, "live": {}, "routes": {}}
+state = {"legs": [], "stays": [], "trips": [], "spots": {}, "weather": {}, "cal_ok": None, "live": {}, "routes": {}}
 lock = threading.Lock()
 
 def now():
@@ -144,6 +149,34 @@ def locate_hotel():
     except Exception as e:
         spot["next"] = time.time() + 900
         print("hotel lookup error:", getattr(e, "code", type(e).__name__), flush=True)
+
+def describe_sky(code):
+    """A WMO weather code in plain words."""
+    for top, words in ((0, "Clear"), (2, "Partly cloudy"), (3, "Cloudy"), (48, "Fog"), (57, "Drizzle"),
+                       (67, "Rain"), (77, "Snow"), (82, "Rain showers"), (86, "Snow showers"), (99, "Thunderstorm")):
+        if code <= top:
+            return words
+
+def refresh_weather():
+    """Weather for the layover city, at most every 15 minutes."""
+    if not (SHOW_WEATHER and SHOW_LAYOVER):
+        return
+    s = status()
+    if s.get("mode") != "layover":
+        return
+    place = s["place"]
+    old = state["weather"].get(place["code"], {})
+    if time.time() < old.get("next", 0):
+        return
+    query = urllib.parse.urlencode({"latitude": place["lat"], "longitude": place["lon"],
+                                    "current": "temperature_2m,weather_code"})
+    try:
+        c = json.loads(fetch(f"{WEATHER}?{query}"))["current"]
+        state["weather"][place["code"]] = {"temp_c": round(c["temperature_2m"]), "sky": describe_sky(c["weather_code"]),
+                                           "at": time.time(), "next": time.time() + 900}
+    except Exception as e:
+        state["weather"][place["code"]] = {**old, "next": time.time() + 300}
+        print("weather error:", getattr(e, "code", type(e).__name__), flush=True)
 
 CITY = {"YUL": "Montreal", "YYZ": "Toronto", "YVR": "Vancouver", "YYC": "Calgary", "NRT": "Tokyo"}
 
@@ -469,6 +502,9 @@ def status():
     when = leg["dep"] if leg else t
     trip = next((x for x in trips if x[1] >= when), None)      # this trip, or the next one
     out["trip"] = {"start": trip[0].isoformat(), "end": trip[1].isoformat()} if trip and SHOW_TRIP_TIMES else None
+    away = next((x for x in trips if x[0] <= t < x[1] + HOME_AFTER_TRIP), None)
+    out["home_in"] = (round((away[1] + HOME_AFTER_TRIP - t).total_seconds() / 60)
+                      if away and SHOW_HOME_COUNTDOWN else None)
     if not leg:
         stay = current_stay(stays, t)
         past = [l for l in legs if l["arr"] <= t]
@@ -476,7 +512,15 @@ def status():
         out.update(mode="home" if where == HOME and not stay else "layover", place=point(where))
         if out["mode"] == "layover" and not SHOW_LAYOVER:
             out.update(mode="away", place=None)
-        elif stay:
+            return out
+        if out["mode"] == "layover":
+            code = out["place"]["code"]
+            if SHOW_LOCAL_TIME:
+                out["local_tz"] = AIRPORTS[code]["tz"]
+            w = state["weather"].get(code, {})
+            if SHOW_WEATHER and time.time() - w.get("at", 0) < 3600:
+                out["weather"] = {"temp_c": w["temp_c"], "sky": w["sky"]}
+        if stay:
             info = {}
             if SHOW_HOTEL:
                 info["hotel"] = stay["hotel"]
@@ -574,6 +618,7 @@ def poll():
         except Exception as e:
             print("tracking error:", e, flush=True)
         locate_hotel()
+        refresh_weather()
         track_manual()
         time.sleep(20)
 

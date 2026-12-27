@@ -38,6 +38,9 @@ callsigns; for a different airline, also change `callsigns()` in `app.py`.
 | `SHOW_HOTEL` | The hotel's name | false |
 | `SHOW_HOTEL_ZOOM` | The map zoomed in to about 15 km around the hotel | false |
 | `SHOW_TRIP_TIMES` | When the trip starts and ends | false |
+| `SHOW_WEATHER` | Weather in the layover city (needs the city on) | false |
+| `SHOW_LOCAL_TIME` | The time in the layover city (needs the city on) | false |
+| `SHOW_HOME_COUNTDOWN` | Countdown to 2 hours after the trip ends | false |
 
 Everything here is off until you turn it on. Set each to `true` or `false`, then restart. `HOTEL_ZOOM_KM` (default 15) sets how far
 around the hotel the zoomed map reaches. The Pi gadget has tick boxes on its setup page. On an
@@ -124,6 +127,7 @@ A key does not guarantee ocean coverage. That depends on the plan's data sources
 - Coverage has gaps over oceans and the far north. The map shows an estimate and says so.
 - Delays show only once the aircraft is heard. Arrival times are the scheduled ones.
 - Position data: [adsb.lol](https://adsb.lol). Set `ADSB_BASE` to use another v2-compatible feed.
+- Weather: [Open-Meteo](https://open-meteo.com), free for non-commercial use.
 - Map: © OpenStreetMap contributors. Follow their tile usage policy.
 
 ## Tests

@@ -44,6 +44,7 @@ const time = s => new Date(s).toLocaleString([], {weekday:'short',month:'short',
 // show house-airline flights by number only
 const label = n => n.replace(/^AC(?=\d)/, 'Flight ');
 const dur = m => m >= 60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`;
+const until = m => m == null ? null : m >= 1440 ? `${Math.floor(m/1440)} d ${Math.floor(m%1440/60)} h` : dur(m);
 const set = (id, text) => document.getElementById(id).textContent = text;
 function stats(items){
   const box = document.getElementById('stats'); box.replaceChildren();
@@ -77,8 +78,11 @@ function draw(s){
       s.mode === 'away' ? `${s.name} is away` : `${s.name} is in ${s.place.city}`);
     set('sub', nextText);
     const stay = s.stay || {}, trip = s.trip;
-    stats([['Hotel', stay.hotel], ['Next trip starts', trip && s.mode === 'home' ? time(trip.start) : null],
-      [s.mode === 'home' ? 'Home again' : 'Trip ends', trip && time(trip.end)]]);
+    stats([['Home in', until(s.home_in)],
+      ['Local time', s.local_tz && new Date(s.now).toLocaleTimeString('en-US',{timeZone:s.local_tz, hour:'numeric', minute:'2-digit', hour12:true})],
+      ['Weather', s.weather && `${s.weather.temp_c}\u00b0C, ${s.weather.sky}`],
+      ['Hotel', stay.hotel], ['Next trip starts', trip && s.mode === 'home' ? time(trip.start) : null],
+      ['Trip ends', trip && time(trip.end)]]);
     if (map && !s.place) { map.setView([48,-95],3); shown = ''; }
     if (map && stay.lat != null) {   // zoomed in on the hotel
       const spot = [stay.lat, stay.lon], id = 'hotel' + spot + stay.radius_km;
@@ -98,7 +102,7 @@ function draw(s){
     ['Altitude', f.alt_ft ? f.alt_ft.toLocaleString() + ' ft' : null],
     ['Speed', f.speed_kt ? Math.round(f.speed_kt * 1.852) + ' km/h' : null],
     ['Last signal', ago(f.age_s)], ['Route', f.route_source === 'filed' ? 'Filed flight plan' : null],
-    ['Trip ends', s.trip && time(s.trip.end)]]);
+    ['Trip ends', s.trip && time(s.trip.end)], ['Home in', until(s.home_in)]]);
   if (!map) return;
   map.invalidateSize({animate:false});   // the footer can change height
   let ref = f.route[0][1];
