@@ -36,7 +36,7 @@ callsigns; for a different airline, also change `callsigns()` in `app.py`.
 |---|---|---|
 | `SHOW_LAYOVER` | The city between flights | off |
 | `SHOW_HOTEL` | The hotel's name | off |
-| `SHOW_HOTEL_ZOOM` | The map zoomed in on the hotel | off |
+| `SHOW_HOTEL_ZOOM` | The map zoomed in to about 15 km around the hotel | off |
 | `SHOW_TRIP_TIMES` | When the trip starts and ends | off |
 
 Everything here is off until you turn it on. Set each to `on` or `off`, then restart. The Pi gadget has tick boxes on its setup page. On an
