@@ -126,7 +126,10 @@ def locate_hotel():
         return
     airport = AIRPORTS[stay["city"]]
     try:
-        for query in filter(None, (stay["address"], f'{stay["hotel"]}, {airport["city"]}')):
+        name = stay["hotel"]
+        # calendar names are often cut short ("... Airport Hote"), so also try without the last word
+        shorter = name.rsplit(" ", 1)[0] if len(name.split()) > 2 else ""
+        for query in filter(None, (stay["address"], name, shorter, f'{name}, {airport["city"]}')):
             url = f'{GEOCODER}?{urllib.parse.urlencode({"q": query, "format": "jsonv2", "limit": 1})}'
             time.sleep(1.1)                     # their limit is one request a second
             found = json.loads(fetch(url))
@@ -137,9 +140,10 @@ def locate_hotel():
                     spot["at"] = at
                     break
         spot["done"] = True
+        print("hotel lookup:", "found" if spot["at"] else "not found", flush=True)
     except Exception as e:
         spot["next"] = time.time() + 900
-        print("hotel lookup error:", type(e).__name__, flush=True)
+        print("hotel lookup error:", getattr(e, "code", type(e).__name__), flush=True)
 
 CITY = {"YUL": "Montreal", "YYZ": "Toronto", "YVR": "Vancouver", "YYC": "Calgary", "NRT": "Tokyo"}
 

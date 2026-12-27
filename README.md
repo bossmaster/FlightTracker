@@ -44,7 +44,7 @@ around the hotel the zoomed map reaches. The Pi gadget has tick boxes on its set
 Unraid install made before these existed, run the install line under **Unraid** again: it adds
 the missing fields to your template and keeps your values. Then edit the container and press Apply.
 Hotels are read from events titled like `Some Hotel (24:45)`, and trips from titles like `T1234`.
-Hotel zoom sends the hotel's address (and, if that isn't found, its name and city) to
+Hotel zoom sends the hotel's address (and, if that isn't found, its name) to
 OpenStreetMap's [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) service,
 and shows everyone viewing the map where the hotel is, even with the name off. It needs the
 layover city on.

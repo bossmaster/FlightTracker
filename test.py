@@ -151,6 +151,17 @@ app.state["spots"].clear()
 app.fetch = lambda url, headers=None: b'[{"lat": "48.8", "lon": "2.3"}]'
 app.locate_hotel()
 assert "lat" not in (app.status()["stay"] or {})                       # wrong part of the world
+# address and full name unknown: the shortened name finds it
+app.state["spots"].clear()
+app.state["stays"][0]["hotel"] = "Example Airport Hote"
+asked.clear()
+def only_short(url, headers=None):
+    asked.append(url)
+    return b'[{"lat": "35.77", "lon": "140.38"}]' if url.split("q=")[1].startswith("Example+Airport&") else b"[]"
+app.fetch = only_short
+app.locate_hotel()
+assert len(asked) == 3 and app.status()["stay"]["lat"] == 35.77
+app.state["stays"][0]["hotel"] = "Example Hotel"
 app.SHOW_HOTEL_ZOOM = False
 app.SHOW_HOTEL = True
 assert app.status()["stay"]["hotel"] == "Example Hotel" and "Secret Road" not in json.dumps(app.status())
