@@ -13,7 +13,7 @@ header img{float:left;height:clamp(40px,9vh,100px);margin-right:2vw}
 h1{margin:0;font-size:clamp(20px,5vh,56px)}
 #sub{color:#9fb0c7;font-size:clamp(14px,2.6vh,28px)}
 #map{flex:1;background:#14203a}
-.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+.osm-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 footer{display:flex;flex-wrap:wrap;gap:1vh 5vw;font-size:clamp(14px,3vh,32px)}
 footer small{display:block;color:#9fb0c7;font-size:.6em}
 #open{position:absolute;top:2vh;right:2vw;z-index:1000;padding:8px 14px}
@@ -36,7 +36,19 @@ input{width:7em;text-transform:uppercase}
 <footer id="stats"></footer>
 <script>
 const map = window.L && L.map('map',{zoomControl:false,zoomAnimation:false,zoomSnap:0.25}).setView([48,-95],3);
-if (map) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:17}).addTo(map);
+// CARTO Dark Matter if a key is set; otherwise OpenStreetMap, darkened by the style above
+const credit = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+let tiles = null, tileKey;
+function basemap(key){
+  if (!map || key === tileKey) return;
+  tileKey = key;
+  if (tiles) map.removeLayer(tiles);
+  tiles = key
+    ? L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(key),
+        {attribution: credit + ', © <a href="https://carto.com/attribution/">CARTO</a>', maxZoom:17})
+    : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:credit, maxZoom:17, className:'osm-tile'});
+  tiles.addTo(map);
+}
 const layer = map && L.layerGroup().addTo(map);
 let shown = '';
 let glide = null;   // the plane marker being moved between position reports
@@ -70,6 +82,7 @@ setInterval(() => {
 function draw(s){
   const f = s.flight, n = s.next;
   const nextText = n ? `Next: ${label(n.flight)} to ${n.to.city}, ${time(n.departs)}` : 'No upcoming flights on the schedule';
+  basemap(s.carto_key || null);
   layer && layer.clearLayers();
   glide = null;
   if (s.mode === 'manual') return drawManual(f);

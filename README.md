@@ -93,6 +93,11 @@ address, set your name and base, then **Apply**.
 
 To update, click **Check for Updates** on the Docker tab, then update `flight-tracker`.
 
+## Dark map (optional)
+Get a free key at [carto.com/basemaps/apikey](https://carto.com/basemaps/apikey) and set `CARTO_KEY`
+to use CARTO Dark Matter. Without a key the map is OpenStreetMap, darkened. Use your own key and
+never commit it. Your browser sends it with each map tile, so anyone who can open the page can see it.
+
 ## Position feeds
 | Feed | Cost | Setting |
 |---|---|---|
@@ -128,7 +133,7 @@ A key does not guarantee ocean coverage. That depends on the plan's data sources
 - Delays show only once the aircraft is heard. Arrival times are the scheduled ones.
 - Position data: [adsb.lol](https://adsb.lol). Set `ADSB_BASE` to use another v2-compatible feed.
 - Weather: [Open-Meteo](https://open-meteo.com), free for non-commercial use.
-- Map: © OpenStreetMap contributors. Follow their tile usage policy.
+- Map: © OpenStreetMap contributors, plus © CARTO with a CARTO key. Follow their usage terms.
 
 ## Tests
 `python test.py` uses a made-up schedule and no network.

@@ -10,7 +10,7 @@ import app
 CONFIG = os.environ.get("CONFIG_FILE", "/var/lib/flight-tracker/settings.json")
 HOTSPOT = "FlightTracker-Setup"
 HOTSPOT_IP = "10.42.0.1"          # NetworkManager's address for a shared connection
-FIELDS = ("ICS_URL", "DISPLAY_NAME", "HOME_AIRPORT", "FLIGHTAWARE_KEY", "FR24_TOKEN", "HOTEL_ZOOM_KM", "DRIVE_HOME_MINUTES")
+FIELDS = ("ICS_URL", "DISPLAY_NAME", "HOME_AIRPORT", "FLIGHTAWARE_KEY", "FR24_TOKEN", "CARTO_KEY", "HOTEL_ZOOM_KM", "DRIVE_HOME_MINUTES")
 TOGGLES = (("SHOW_LAYOVER", "Show the city between flights", False),
            ("SHOW_HOTEL", "Show the hotel name", False),
            ("SHOW_HOTEL_ZOOM", "Zoom the map in on the hotel", False),
@@ -40,6 +40,7 @@ def apply(cfg):
     app.HOME = cfg.get("HOME_AIRPORT") or "YYZ"
     app.FA_KEY = cfg.get("FLIGHTAWARE_KEY", "")
     app.FR24_TOKEN = cfg.get("FR24_TOKEN", "")
+    app.CARTO_KEY = cfg.get("CARTO_KEY", "")
     app.HOTEL_ZOOM_KM = app.zoom_km(cfg.get("HOTEL_ZOOM_KM"))
     app.DRIVE_HOME = app.drive_time(cfg.get("DRIVE_HOME_MINUTES"))
     for name, _, default in TOGGLES:
@@ -165,6 +166,7 @@ def setup_page(message=""):
                  f'<label>Home airport<input name="HOME_AIRPORT" maxlength="3" value="{esc(cfg.get("HOME_AIRPORT", "YYZ"))}"></label>'
                  '<label>FlightAware key (optional)<input name="FLIGHTAWARE_KEY" type="password"></label>'
                  '<label>Flightradar24 token (optional)<input name="FR24_TOKEN" type="password"></label>'
+                 '<label>CARTO map key for the dark map (optional, free)<input name="CARTO_KEY" type="password"></label>'
                  '<input type="hidden" name="toggles" value="1">')
     for name, label, default in TOGGLES:
         ticked = "checked" if cfg.get(name, "on" if default else "off") == "on" else ""

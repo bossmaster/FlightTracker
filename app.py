@@ -48,6 +48,7 @@ GEOCODER = "https://nominatim.openstreetmap.org/search"
 # Optional paid feeds. Each user supplies their own key; blank means unused.
 FR24_TOKEN = os.environ.get("FR24_TOKEN", "").strip()
 FA_KEY = os.environ.get("FLIGHTAWARE_KEY", "").strip()
+CARTO_KEY = os.environ.get("CARTO_KEY", "").strip()    # free key for the Dark Matter map
 PAID_ORDER = os.environ.get("PAID_ORDER") or "flightradar24,flightaware"
 PAID_INTERVAL = int(os.environ.get("PAID_INTERVAL") or 300)        # seconds between paid checks
 PAID_DAILY_LIMIT = int(os.environ.get("PAID_DAILY_LIMIT") or 100)  # paid requests per day
@@ -499,12 +500,13 @@ def status():
     t = now()
     manual = state.get("manual")
     if manual and t - manual["since"] <= timedelta(hours=MANUAL_HOURS):
-        return manual_status(manual, t)
+        return {**manual_status(manual, t), "carto_key": CARTO_KEY or None}
     with lock:
         legs, live_all, cal_ok = state["legs"], dict(state["live"]), state["cal_ok"]
         stays, trips = state["stays"], state["trips"]
         leg = current_leg(legs, t)
-    out = {"name": NAME, "now": t.isoformat(), "calendar_updated": cal_ok, "flight": None}
+    out = {"name": NAME, "now": t.isoformat(), "calendar_updated": cal_ok, "flight": None,
+           "carto_key": CARTO_KEY or None}
     upcoming = [l for l in legs if l["dep"] > t and l is not leg]
     out["next"] = describe(upcoming[0]) if upcoming else None
     when = leg["dep"] if leg else t
